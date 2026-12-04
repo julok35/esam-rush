@@ -28,6 +28,7 @@ Projet : outil de dérushage des vidéos drone de l'ESAM (secours animalier en m
 - Un suivi de plusieurs centaines de points donne un filtre ffmpeg plus long que la ligne de commande de Windows : toujours passer par `fc_args` (filtre écrit dans un fichier), et garder `key_expr` en somme à plat (pas de `if` emboîtés).
 - Un dialogue modal recouvre la page : un message doit passer par `toast()`, qui le range dans le dialogue ouvert (`toastHost`).
 - Une vidéo produite par l'outil rouverte comme source (`PROD_RE`, source « compil » du PC) n'a pas d'heure réelle et ne doit jamais écraser la fiche ni les marqueurs des rushs (`etat-compil.json`, pas de fiche).
+- Rushs bruts découpés (dernière ligne du menu Exporter, à garder discrète) : `mp4Cut` et `mp4_cut` donnent le même fichier à l'octet près ; toute retouche se fait des deux côtés et se vérifie par `test_unitaire.py`. Jamais de réencodage ni de lecture du fichier entier en mémoire (tranches du fichier source).
 - Les tests de bout en bout supposent le fuseau Europe/Paris (heure des faux rushs) : `TZ=Europe/Paris python tests/test_reel.py` ailleurs.
 
 ## Tester
@@ -36,6 +37,7 @@ Projet : outil de dérushage des vidéos drone de l'ESAM (secours animalier en m
 - `python tests/test_fumee.py` après toute modification de `server.py` ou du mode PC.
 - `python tests/test_reel.py` après toute modification de l'étape Réseaux, ex-onglet Réel `#reel` (6 à 10 minutes sans carte NVIDIA).
 - `python tests/test_montage.py` après toute modification des retouches (flous, formes, vitesse, suivi), de la compilation ou des extraits (3 minutes).
+- `python tests/test_decoupe.py` après toute modification de la découpe des rushs bruts ou du dialogue de calcul `#cmp` (1 minute).
 - Vérifier visuellement par capture d'écran en 390x844 (téléphone) et 1400x900 (PC) ; mode navigateur : servir le dossier (`python -m http.server`), ouvrir `index.html` et charger des fichiers de `tests` avec `set_input_files('#fileIn', ...)`.
 
 ## Livraison

@@ -8,8 +8,8 @@ Usage : python tests/fabriquer_rushs.py DOSSIER [--vp9] [--espaces]
                un vol DJI découpé en fichiers qui se suivent sans temps mort
 
 Crée une intervention « 2026-09-12 Chien egare Belledonne » avec deux vols DJI
-(pistes W, Z, T), une vidéo de téléphone en portrait, horodatée par creation_time,
-et deux photos JPEG (une du drone, une dans le sous-dossier Photos).
+(pistes W, Z, T, chaque vidéo avec sa télémétrie .SRT), une vidéo de téléphone en portrait,
+horodatée par creation_time, et deux photos JPEG (une du drone, une dans le sous-dossier Photos).
 Nécessite ffmpeg dans le PATH (version 6.1 ou plus pour la rotation).
 """
 import subprocess, sys
@@ -29,6 +29,17 @@ def telephone(out, heure, duree, marque, modele, venc, portrait=False):
                "-metadata", "com.android.manufacturer=" + marque, "-metadata", "com.android.model=" + modele, str(out)])
     tmp.unlink()
     print("cree", out.name)
+
+def telemetrie(video, heure, duree):
+    """Télémétrie .SRT comme celle du M30T, à côté de la vidéo : un bloc par seconde (heure, position, altitude)."""
+    st = lambda x: "%02d:%02d:%02d,000" % (x // 3600, x % 3600 // 60, x % 60)
+    blocs = []
+    for i in range(int(duree)):
+        t = heure.timestamp() + i
+        blocs.append("%d\n%s --> %s\n<font size=\"28\">FrameCnt: %d, DiffTime: 1000ms\n%s\n[iso: 100] [shutter: 1/1000.0] [fnum: 2.8] "
+                     "[latitude: %.6f] [longitude: %.6f] [rel_alt: %.3f abs_alt: 1850.000]</font>\n\n"
+                     % (i + 1, st(i), st(i + 1), i * 30 + 1, datetime.fromtimestamp(t).strftime("%Y-%m-%d %H:%M:%S.000"), 45.1885 + i * 1e-5, 5.7245, 40 + i / 10))
+    video.with_suffix(".SRT").write_text("".join(blocs), encoding="utf-8")
 
 def espaces(root, venc):
     """Intervention sans drone (vidéos de téléphone très espacées) et vol DJI continu en plusieurs fichiers."""
@@ -58,7 +69,8 @@ def main():
         for p in pistes:
             out = iv / f"DJI_{nom}_{p}.MP4"
             run(["-f", "lavfi", "-i", f"{motifs[p]}=size=640x360:rate=30:duration={duree}"] + venc + [str(out)])
-            print("cree", out.name)
+            telemetrie(out, datetime.strptime(nom[:14], "%Y%m%d%H%M%S"), duree)
+            print("cree", out.name, "et sa télémétrie .SRT")
     # Téléphone : portrait (rotation 90), heure prise dans creation_time (UTC) ; 14:30:40 en heure locale du PC,
     # pour tomber pendant le premier vol DJI quel que soit le fuseau de la machine
     out = iv / "PXL_20260912_143040.mp4"; tmp = iv / "_tmp_tel.mp4"

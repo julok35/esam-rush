@@ -1,8 +1,8 @@
 ---
 titre: Dérushage drone ESAM - installation sur le PC de traitement
 statut: brouillon
-version: 0.24
-date_maj: 2026-11-25
+version: 0.25
+date_maj: 2026-12-04
 ---
 
 # Dérushage drone ESAM - installation sur le PC de traitement
@@ -106,6 +106,7 @@ Le mode navigateur (https://julok35.github.io/esam-rush/) se met à jour tout se
 | `ESAM_Story_<date>_<mission>_1sur2.mp4`... | Story découpée en morceaux de 60 s maximum |
 | `ESAM_LinkedIn_<date>_<mission>.mp4`, `..._carre.mp4` | Vidéo LinkedIn 1080 x 1350 (4:5) ou 1080 x 1080 (carré) |
 | `.derushage/musique.mp3` | Musique choisie pour le réel |
+| `ESAM_Rushs_<date>_<mission>_<début>-<fin>/` | Rushs bruts découpés autour d'un instant (menu Exporter), sans réencodage, avec leur télémétrie `.SRT` |
 | `ESAM_Compilation_<date>_<mission>_chapitres.txt` | Liste des chapitres au format YouTube (à coller dans la description) |
 
 ## Vérifier la version
@@ -198,6 +199,24 @@ Le bouton **Exporter**, en haut de l'écran dans toutes les étapes, déplie la 
 - **Liste des plans** : un texte Markdown pensé pour être collé dans une conversation avec Claude afin de bâtir un storyboard. En tête, l'intervention, la date et la durée totale ; puis, pour chaque plan, son heure de début et de fin, sa durée, la caméra compilée, son nom, ses thèmes, son intérêt, sa sensibilité, « Ce qu'on voit » et le texte du carton ; enfin l'ordre du montage réseaux s'il existe (plans, plages, vitesses, textes). « Copier » le met dans le presse-papiers ; « Télécharger .md » le télécharge et, en mode PC ou avec le dossier des rushs ouvert, l'enregistre aussi dans le dossier de l'intervention (`ESAM_Plans_<date>_<mission>.md`). La liste peut sortir de l'ESAM : les commentaires internes n'y figurent que si « Inclure les commentaires internes » est coché ;
 - **Fiche de dérushage** : la fiche complète, commentaires internes compris, à garder à l'ESAM (« Exporter la fiche », seul bouton de la fiche dans l'appli ; « Reprendre une fiche » reste dans l'étape Compilation en mode navigateur).
 
+## Découper les rushs bruts autour d'un instant
+
+Pour envoyer à quelqu'un les rushs d'origine d'un moment précis (par exemple l'instant où l'animal a été repéré) sans envoyer tout le vol : menu **Exporter**, dernière ligne, **Rushs bruts découpés**. La fonction est volontairement discrète.
+
+1. Placez la tête de lecture sur l'instant, ou posez un repère ; ouvrez « Découper » et choisissez l'instant (tête de lecture ou un marqueur ; pour un passage, la marge s'ajoute avant son début et après sa fin).
+2. Réglez les minutes avant et après (5 et 2 par défaut, décimales acceptées ; le dernier réglage est retenu).
+3. La liste montre chaque piste (grand angle, zoom, thermique, écran, téléphones) avec sa **taille exacte**, la télémétrie `.SRT`, et le **total**. Décochez une piste pour l'écarter : le total suit.
+4. Choisissez de **garder** ou de **retirer** les métadonnées d'origine, puis « Découper ».
+
+Ce qui est écrit : un fichier par rush, dans le sous-dossier `ESAM_Rushs_<date>_<mission>_<début>-<fin>` de l'intervention (mode PC, ou dossier des rushs ouvert dans Chrome ou Edge) ; sans dossier (téléphone), les fichiers sont téléchargés un par un. L'image et le son sont recopiés tels quels, sans réencodage : la qualité est celle du drone et l'opération prend quelques secondes.
+
+- La coupe part de l'**image clé** qui précède le début demandé : le fichier peut commencer une à quelques secondes plus tôt que prévu (la durée réelle est affichée sous chaque piste).
+- Un fichier DJI découpé garde un nom DJI, dont l'heure avance jusqu'au début de la coupe : rouvert dans l'outil, il reste calé sur l'heure réelle. Un autre fichier reçoit le suffixe `_extrait_HHMMSS`.
+- La télémétrie `.SRT` du même nom que la vidéo est découpée sur la même période et ses temps repartent de zéro. En mode navigateur, choisissez les `.SRT` en même temps que les vidéos (ou ouvrez le dossier).
+- **Garder** les métadonnées : toutes les pistes du fichier (dont les données du drone) et ses informations sont conservées, la date est avancée du début de la coupe. **Retirer** : seuls l'image et le son restent ; date, appareil, position GPS et pistes de données sont supprimés. La télémétrie `.SRT` contient la position GPS : décochez-la si elle ne doit pas partir.
+- Un enregistrement « fragmenté » (certaines captures d'écran) ne peut pas être découpé ainsi : la piste est signalée et les autres sont découpées.
+- Les sites qui reçoivent des vidéos limitent souvent la taille par fichier : si une piste dépasse, réduisez les minutes ou passez par un lien Drive vers le sous-dossier.
+
 ## Voir le résultat dans l'étape Compilation
 
 Chaque carte de plan montre ce que la vidéo compilée affichera : le carton (l'écran de titre avec le nom du passage, ses heures, la caméra et le texte du carton, tel qu'il sera dans la vidéo), puis l'image du plan avec ses retouches (couleurs, flous, flèches et cercles) sur la caméra retenue. À la souris, survolez l'image du plan : elle fait défiler la séquence image par image en suivant le pointeur, vitesses comprises. Sur téléphone, le début, le milieu et la fin du plan sont côte à côte. Les miniatures suivent le nom, le texte du carton, l'habillage (sans habillage, pas de carton), le format et la marge choisis avant le calcul ; elles sont faites à partir des vignettes de la timeline ; seul le survol à la souris relit la vidéo (proxy sur le PC), pour montrer l'image exacte sous le pointeur.
@@ -225,6 +244,7 @@ Le bandeau indique toujours la caméra réellement compilée (« compilée en zo
 
 | Version | Date | Changement |
 |---|---|---|
+| 0.25 | 2026-12-04 | Rushs bruts découpés (dernière ligne du menu Exporter, fonction discrète) : les rushs d'origine autour d'un instant (tête de lecture ou marqueur), avec tant de minutes avant et après, sur toutes les pistes à la fois (écran, grand angle, zoom, thermique, téléphones) et leur télémétrie .SRT. La taille exacte de chaque piste et le total sont affichés avant de lancer ; chaque piste peut être décochée. Aucun réencodage (image et son recopiés tels quels, en quelques secondes) ; métadonnées d'origine gardées ou retirées au choix. Les fichiers vont dans un sous-dossier `ESAM_Rushs_...` de l'intervention (ou sont téléchargés sur téléphone). |
 | 0.24 | 2026-11-25 | Sélection : chaque séquence d'images porte son heure de début (heures et minutes) sur la règle, à la place de la durée des temps morts. Compilation : bouton Photo retiré des cartes (la photo se prend dans Sélection) ; au survol de la souris, l'image du plan suit maintenant le pointeur image par image (elle restait presque figée). Réseaux, Montage : réglages en sections repliées, une seule dépliée à la fois, avec le résumé de chacune ; vitesse (ralenti ou accéléré à partir d'un instant, pas forcément sur toute la séquence) et couleurs (dont Automatique) réglables directement, sans passer par « Retoucher » ; flèches, cercles et cadres étirables en largeur et en hauteur, inclinaison avec raccourcis -90° à 90°. |
 | 0.23 | 2026-11-25 | Trois étapes au lieu de quatre : l'étape Export laisse place au bouton « Exporter » en haut de chaque écran, qui déplie toutes les sorties avec leur durée (un seul « Exporter la fiche »). « Ce qu'on voit » s'écrit dès la Sélection, dans le bandeau sans arrêter la lecture, ou sur PC sous le nom du marqueur. Compilation : chaque plan montre son carton tel qu'il sera dans la vidéo et son image retouchée, qui défile au survol de la souris (début, milieu et fin sur téléphone). Réseaux en deux temps : « Séquences » (choix, ordre, texte de chaque séquence, format, titre, logo, fin, musique) puis « Montage », une seule image au format qui montre le rendu final et sur laquelle on cadre directement. Flèches, cercles et cadres au crayon, sans contour noir, partout ; le cadre suivi du doigt pendant la lecture garde tout le mouvement. |
 | 0.22 | 2026-11-25 | Parcours en quatre étapes numérotées (Sélection, Compilation, Réseaux, Export), durée des plans, de la vidéo compilée et du montage réseaux toujours visibles ; onglet Planche et chronologie RETEX retirés. Nouvelle étape Export qui réunit toutes les sorties, dont la liste des plans à coller dans Claude pour bâtir un storyboard (champ « Ce qu'on voit » par plan, sans commentaires internes par défaut). Sélection : image plus grande (vidéos de téléphone en portrait comprises) ; les périodes sans image sur aucune piste sont repliées en une bande étroite qui indique la durée sautée, la lecture et -5 s / +5 s passent par-dessus (« Replier les temps morts » rétablit l'échelle réelle). Retouches : couleurs par caméra (luminosité, contraste, saturation, température), réglage automatique, préréglage « Neige / contre-jour », copie vers tous les passages ; image plus grande sur PC. Réseaux : grille et aimant pour placer titre, logo, textes et formes (marges de la légende des réseaux visibles) ; textes des passages au même endroit sur tous les plans et gabarit gardé par format ; « Dupliquer » un plan ; cadre libre : déplacer en hauteur, zoomer jusqu'à x4 ou montrer l'image entière sur fond flouté, avec zoom progressif pendant le passage. |

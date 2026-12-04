@@ -509,7 +509,16 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
 .cmpfile b{display:block;font-size:16px}
 .cmpfile a{color:var(--ink);text-underline-offset:3px}
 /* bouton « Enregistrer » toujours visible, même sous une vidéo verticale haute */
-#cmpSetup .sheetbtns, #cmpDone .sheetbtns{position:sticky;bottom:0;background:var(--bg);padding:10px 0;margin-top:8px;z-index:1}
+#cmpSetup .sheetbtns, #cmpCut .sheetbtns, #cmpDone .sheetbtns{position:sticky;bottom:0;background:var(--bg);padding:10px 0;margin-top:8px;z-index:1}
+/* découpe des rushs bruts (vue Cut) : marges côte à côte, une ligne par piste avec sa taille à droite, total */
+.cutm{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cutm .lbl{font-weight:700;font-size:13px;display:block}
+.cutm .field{margin-top:8px}
+.cutspan{font-size:14px;font-weight:600;margin:12px 0}
+.cmplist label>span:not(.cutsz){flex:1;min-width:0}
+.cmplist .cutsz{flex:none;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cuttot{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:10px 12px 0;font-size:14px;font-weight:600}
+.cuttot b{font-size:18px;font-variant-numeric:tabular-nums}
 
 /* ---------- menu Exporter (en-tête) ----------
    Bouton toujours visible une fois l'intervention ouverte ; il déplie la liste des exports sous l'en-tête :
@@ -532,6 +541,8 @@ body.loaded .helpb{margin-left:0}
 .xb .btn{min-height:var(--tap)}
 .xchk{grid-column:1 / -1;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;min-height:var(--tap);cursor:pointer}
 .xchk input{width:20px;height:20px;margin:0;accent-color:var(--ink)}
+/* export rare, gardé discret : dernière ligne, titre moins appuyé */
+.xlow .xt b{font-weight:600;color:var(--muted)}
 @media (min-width:700px){ .xmenu{left:auto;width:420px} }
 /* téléphone : retour, Exporter, Aide et version tiennent sur la première rangée de l'en-tête */
 @media (max-width:479px){
@@ -852,6 +863,7 @@ dialog.sheet{border:var(--dlgedge);box-shadow:var(--dlgshadow)}
         <div class="xi" id="xPlans"><div class="xt"><b>Liste des plans</b><small id="xPlansDur"></small></div><div class="xb"><button type="button" class="btn small" id="xPlansCopy" aria-label="Copier la liste des plans">Copier</button><button type="button" class="btn small" id="xPlansDl" aria-label="Télécharger la liste des plans en .md">Télécharger .md</button></div>
           <label class="xchk"><input type="checkbox" id="xPlansCom"> Inclure les commentaires internes</label></div>
         <div class="xi" id="xFiche"><div class="xt"><b>Fiche de dérushage</b><small id="xFicheDur"></small></div><div class="xb"><button type="button" class="btn small" id="exp">Exporter la fiche</button></div></div>
+        <div class="xi xlow" id="xCut"><div class="xt"><b>Rushs bruts découpés</b><small>Autour d'un instant, toutes les pistes, taille connue avant</small></div><div class="xb"><button type="button" class="btn small ghost" id="xCutGo" aria-label="Découper les rushs bruts">Découper</button></div></div>
       </div>
     </div>
     <button type="button" class="helpb" id="helpBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.4v.6"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>Aide</button>
@@ -1187,7 +1199,8 @@ dialog.sheet{border:var(--dlgedge);box-shadow:var(--dlgshadow)}
       <li>Réglages de la séquence, en sections repliées (une seule dépliée à la fois, le résumé de chacune à droite) : <b>Début et fin</b> (la barre montre 10 s de marge pour l'allonger), <b>Cadrage</b>, <b>Caméra</b>, <b>Vitesse</b> (ralenti ou accéléré à partir de l'instant affiché, jusqu'au changement suivant, et accéléré de toute la séquence dans le réel), <b>Couleurs</b> (luminosité, contraste, saturation, température, Automatique, Neige / contre-jour), <b>Flous, flèches, cercles qui suivent</b> (ouvre l'éditeur des retouches), <b>Texte</b>. Vitesse, couleurs et flous valent aussi pour la vidéo compilée. Sur l'image : + Texte, + Flèche, + Cercle, + Cadre (au crayon, sans contour) ; touchez un élément pour le régler : taille, largeur et hauteur (longueur et pointe pour une flèche), inclinaison, couleur, durée. <b>Grille</b> montre les tiers et les marges couvertes par la légende des réseaux ; les éléments glissés s'y aimantent (Alt ou Maj : sans aimant). <b>Gabarit</b> garde les places du titre, du logo et des textes pour les prochains réels.</li></ul>
     <h4>Exporter</h4>
     <ul><li>Le bouton <b>Exporter</b>, en haut de chaque étape, déplie la liste des sorties avec leur durée : <b>Vidéo compilée</b> et <b>Extraits bruts</b> ouvrent le même calcul que l'étape Compilation ; <b>Réel</b>, <b>Story</b> ou la vidéo LinkedIn (selon le format) se lancent depuis l'étape Réseaux ; <b>Fiche de dérushage</b> (tout, commentaires internes compris, à garder à l'ESAM). <kbd>Échap</kbd> ou un appui à côté referme la liste.</li>
-      <li><b>Liste des plans</b> : un texte à coller dans une conversation avec Claude pour bâtir un storyboard (<b>Copier</b>), ou un fichier .md (en mode PC ou dossier ouvert, il est aussi enregistré dans le dossier de l'intervention). Elle peut sortir de l'ESAM : les commentaires internes n'y figurent que si la case est cochée.</li></ul>
+      <li><b>Liste des plans</b> : un texte à coller dans une conversation avec Claude pour bâtir un storyboard (<b>Copier</b>), ou un fichier .md (en mode PC ou dossier ouvert, il est aussi enregistré dans le dossier de l'intervention). Elle peut sortir de l'ESAM : les commentaires internes n'y figurent que si la case est cochée.</li>
+      <li><b>Rushs bruts découpés</b> (dernière ligne) : les rushs d'origine autour d'un instant, la tête de lecture ou un marqueur, avec tant de minutes avant et après, sur toutes les pistes à la fois et leur télémétrie .SRT. La taille exacte de chaque piste et le total s'affichent avant de lancer. Rien n'est réencodé ; les métadonnées d'origine (date, appareil, position GPS) se gardent ou se retirent. La coupe part de l'image clé qui précède le début demandé.</li></ul>
     <h4>Revenir</h4>
     <ul><li id="helpHome">Le logo en haut à gauche ramène à l'accueil. Vos marqueurs restent gardés dans ce navigateur.</li></ul>
     <div class="sheetbtns"><button type="button" class="btn primary grow" id="helpClose">Fermer</button></div>
@@ -1239,6 +1252,23 @@ dialog.sheet{border:var(--dlgedge);box-shadow:var(--dlgshadow)}
         <button type="button" class="btn primary grow" id="cmpGo">Lancer le calcul</button>
       </div>
     </div>
+    <div id="cmpCut" hidden>
+      <p style="margin:0 0 12px;font-size:14px">Les rushs d'origine sont découpés autour d'un instant, sur toutes les pistes à la fois, sans être réencodés.</p>
+      <div class="grp"><label class="lbl" for="cutAt">Instant repéré</label><select class="field" id="cutAt"></select></div>
+      <div class="cutm">
+        <label class="lbl" for="cutBefore">Minutes avant<input class="field" id="cutBefore" type="number" min="0" max="600" step="0.5" inputmode="decimal"></label>
+        <label class="lbl" for="cutAfter">Minutes après<input class="field" id="cutAfter" type="number" min="0" max="600" step="0.5" inputmode="decimal"></label>
+      </div>
+      <p class="cutspan" id="cutSpan"></p>
+      <ul class="cmplist" id="cutList" aria-label="Pistes à découper"></ul>
+      <p class="cuttot" aria-live="polite"><span id="cutTotLbl">Total</span><b id="cutTot"></b></p>
+      <div class="grp"><span class="lbl">Métadonnées d'origine (date, appareil, position GPS)</span><div class="chips" id="cutMeta"></div></div>
+      <p class="warn" id="cutNote"></p>
+      <div class="sheetbtns">
+        <button type="button" class="btn ghost" id="cutClose">Fermer</button>
+        <button type="button" class="btn primary grow" id="cutGo">Découper</button>
+      </div>
+    </div>
     <div id="cmpRun" hidden>
       <canvas class="cmpcanvas" id="cmpCanvas" role="img" aria-label="Aperçu de la vidéo en cours de calcul"></canvas>
       <div class="bar"><i id="cmpBar"></i></div>
@@ -1267,7 +1297,7 @@ dialog.sheet{border:var(--dlgedge);box-shadow:var(--dlgshadow)}
 <script>
 (function(){
 "use strict";
-const APP_VERSION = "0.24";
+const APP_VERSION = "0.25";
 const LENS = {W:"Grand angle", Z:"Zoom", T:"Thermique", V:"Visible", S:"Écran", N:"Nuit"};
 const ORDER = ["S","W","Z","T","V","N"];        // ordre d'affichage des pistes : l'écran de la radiocommande en premier
 const CAM_PRIO = ["W","Z","T","V","N","S"];     // caméra prise par défaut quand le choix du passage n'a pas d'image (compilation, réel, photo)
@@ -1457,10 +1487,10 @@ function readDuration(url){
   });
 }
 async function addFiles(list){
-  const nph = phFiles(list);
+  const nph = phFiles(list), nsrt = srtAdd(list);      // télémétrie .SRT des rushs : gardée pour la découpe des rushs bruts
   if(nph) toast(`${nph} photo${nph > 1 ? "s" : ""} JPEG disponible${nph > 1 ? "s" : ""} à l'étape Réseaux.`);
   const files = Array.prototype.filter.call(list, f => /^video\//.test(f.type) || /\.(mp4|mov|m4v)$/i.test(f.name)).filter(f => !S.clips.some(c => c.name === f.name && c.size === f.size));
-  if(!files.length){ if(!nph) toast("Aucune nouvelle vidéo dans la sélection."); return; }
+  if(!files.length){ if(nsrt && S.clips.length) toast(`${nsrt} fichier${nsrt > 1 ? "s" : ""} de télémétrie .SRT pris en compte pour la découpe des rushs.`); else if(!nph) toast("Aucune nouvelle vidéo dans la sélection."); return; }
   const prog = $("prog"); prog.hidden = false;
   for(let i=0;i<files.length;i++){
     prog.textContent = `Lecture des fichiers : ${i+1} sur ${files.length}`;
@@ -3142,6 +3172,7 @@ function renderExport(){
   $("xSocReel").setAttribute("aria-label", story ? "Créer le réel" : `Créer la ${F.quoi.toLowerCase()}`);
   $("xPlansDur").textContent = n ? `${nPlans(n)}, ${len(plansDur())}${autoTarget() ? ", enregistrée aussi dans le dossier" : ""}` : "Aucun plan";
   $("xPlansCopy").disabled = $("xPlansDl").disabled = !n;
+  $("xCut").hidden = prodSource() || !!SRVS;                 // la découpe porte sur les rushs d'origine
   $("xFicheDur").textContent = `${nPlans(n)}${S.meta.version ? `, version ${S.meta.version.toFixed(1)}` : ""}${autoTarget() ? `, enregistrée automatiquement${SAVE.short ? ` (${SAVE.short.toLowerCase()})` : ""}` : ", commentaires internes compris"}`;
 }
 /* ouvre le dialogue de calcul : vidéo compilée (hab true), extraits bruts (false) ou selon le choix en cours (null) */
@@ -3218,8 +3249,8 @@ function idb(mode, fn){
     r.onsuccess = () => { const tx = r.result.transaction("kv", mode), q = fn(tx.objectStore("kv")); tx.oncomplete = () => { res(q && q.result); }; tx.onerror = () => { rej(tx.error); }; };
   });
 }
-const MEDIA_RE = /\.(mp4|mov|m4v|jpe?g|md)$/i;
-function skipDir(name){ return /^\./.test(name) || /^proxies$/i.test(name); }
+const MEDIA_RE = /\.(mp4|mov|m4v|jpe?g|md|srt)$/i;
+function skipDir(name){ return /^\./.test(name) || /^proxies$/i.test(name) || /^ESAM_Rushs_/.test(name); }      // ni proxies, ni rushs déjà découpés
 async function walkDir(dir, pre, out, depth){
   for await (const ent of dir.values()){
     if(ent.kind === "directory"){ if(depth < 4 && !skipDir(ent.name)) await walkDir(ent, `${pre}${ent.name}/`, out, depth+1); }
@@ -3233,7 +3264,7 @@ async function importFolder(items){
   const fiche = items.filter(x => /^ESAM_Derushage_.*\.md$/.test(x.file.name)).sort((a, b) => b.file.lastModified - a.file.lastModified)[0];
   if(!vids.length){ toast("Aucune vidéo dans ce dossier."); return false; }
   phAdd(items.filter(x => /\.jpe?g$/i.test(x.path)).map(x => ({name:clean(x.path), file:x.file, t:x.file.lastModified/1000})));
-  await addFiles(vids.map(x => x.file));
+  await addFiles(vids.map(x => x.file).concat(items.filter(x => /\.srt$/i.test(x.path)).map(x => x.file)));
   if(fiche){
     const data = parseFiche(await fiche.file.text());
     if(data){ applyFiche(data); try { localStorage.setItem(`esam-derush:${S.key}`, JSON.stringify({markers:S.markers, meta:S.meta, offsets:S.offsets})); } catch(e){}
@@ -3569,7 +3600,7 @@ function goHome(){
   v.pause(); v.removeAttribute("src");
   S.clips.forEach(c => { URL.revokeObjectURL(c.url); });
   S.clips = []; S.tracks = []; S.markers = []; S.meta = {intervention:"",version:0,log:[]}; S.offsets = {}; S.key = null; S.t = 0; S.cur = null; S.zoom = 1;
-  S.dirHandle = null; S.verBumped = false; clearTimeout(ficheT); setSave("");
+  S.dirHandle = null; S.verBumped = false; clearTimeout(ficheT); setSave(""); srtForget();
   if(!BACKEND.pc) $("exp").textContent = "Exporter la fiche";
   cmpForget(); xToggle(false);
   cancelPending();
@@ -4114,7 +4145,7 @@ function buildSrt(spans){
    « Recommencer » exécutent les fonctions passées à jobDone, sans drapeau global sur ce qui est affiché. */
 const JOB = {onSave:null, onBack:null};
 const LOCAL_RUN_MSG = "Le calcul se fait dans ce navigateur et continue si vous changez de fenêtre. Gardez cet onglet ouvert : l'appli vous prévient si vous tentez de le fermer.";
-function jobView(which){ ["Setup","Run","Done"].forEach(w => { $(`cmp${w}`).hidden = w !== which; }); if($("cmp").open) jobFocus(); }
+function jobView(which){ ["Setup","Cut","Run","Done"].forEach(w => { $(`cmp${w}`).hidden = w !== which; }); if($("cmp").open) jobFocus(); }
 /* focus à l'ouverture et à chaque changement de vue : le titre (réglages, progression) ou l'action principale (résultat) */
 function jobFocus(){
   let el = $("cmpTitle");
@@ -4138,11 +4169,13 @@ function errMsg(err){
   return m;
 }
 function jobRun(msg, W, H, title){
-  // vue de progression ; rend le canevas d'aperçu, dimensionné au format W x H ; title : ce qui est fabriqué
+  // vue de progression ; rend le canevas d'aperçu, dimensionné au format W x H (W nul : pas d'aperçu) ; title : ce qui est fabriqué
   if(title) jobTitle(title);
   $("cmpRun").querySelector(".warn").textContent = msg;
   jobProgress(0, "Préparation");
-  const pcv = $("cmpCanvas"), V = W < H; pcv.width = V ? 360 : 640; pcv.height = Math.round(pcv.width*H/W);
+  const pcv = $("cmpCanvas"), V = W < H; pcv.hidden = !W;
+  if(!W){ jobView("Run"); jobOpen(); return pcv; }
+  pcv.width = V ? 360 : 640; pcv.height = Math.round(pcv.width*H/W);
   pcv.style.aspectRatio = `${W} / ${H}`; pcv.style.width = V ? "auto" : "100%"; pcv.style.height = V ? "48vh" : "auto"; pcv.style.margin = "0 auto";
   jobView("Run"); jobOpen();
   return pcv;
@@ -4398,7 +4431,7 @@ async function runCompile(){
   }
   async function abortOut(){ if(!out) return; try { out.enc.close(); } catch(e){} await out.tgt.abort(); out = null; }
   jobTitle(cmpTitle(hab));
-  CMP.running = true;CMP.cancel = false;$("cmpRun").querySelector(".warn").textContent = LOCAL_RUN_MSG;jobView("Run");
+  CMP.running = true;CMP.cancel = false;$("cmpRun").querySelector(".warn").textContent = LOCAL_RUN_MSG;pcv.hidden = false;jobView("Run");
   let doneSec = 0;
   const t0 = performance.now();
   let lastUi = 0;
@@ -4709,12 +4742,19 @@ async function pollJob(){
   if(!j){ CMP.running = false; CMP.job = null; jobError("Le PC ne retrouve plus ce calcul : son programme a sans doute redémarré. Relancez le calcul.", jobClose); return; }
   const el = (Date.now()/1000 - j.debut), rest = j.avance > 0.03 ? el*(1 - j.avance)/j.avance : 0;
   jobProgress(j.avance, `${j.libelle} (${Math.round(j.avance*100)} %${rest > 5 ? `, reste environ ${len(rest)}` : ""})`);
-  const back = j.type === "reel" ? jobClose : cmpRestart;
+  const back = j.type === "reel" ? jobClose : j.type === "decoupe" ? cutBack : cmpRestart;
   // fichier produit, lisible depuis le dossier de l'intervention (route /files/ du PC)
   const fileOf = n => ({name:n, href:`files/${enc(j.dossier || SRVD)}/${enc(n)}`});
   if(j.etat === "termine"){
     CMP.running = false; CMP.job = null;
     const r = j.resultat || {};
+    if(r.decoupe){
+      const fz = r.fichiers.map(f => ({name:`${f.nom} (${fmtSize(f.taille)})`, href:`files/${enc(j.dossier || SRVD)}/${enc(r.sous_dossier)}/${enc(f.nom)}`}));
+      jobDone({onBack:back, files:fz, title:CUT_TITLE, where:`${fz.length} fichier${fz.length > 1 ? "s" : ""} dans le sous-dossier ${r.sous_dossier}`,
+        info:`${fmtSize(r.taille)} au total, recopiés sans réencodage ${enDuree(el)}. ${cutMetaTxt(r.meta)} Ils apparaîtront dans le Drive dès la fin de la synchronisation.`});
+      toast("Rushs découpés.");
+      return;
+    }
     if(r.extraits){
       const fx2 = r.fichiers.map(fileOf);
       jobDone({onBack:back, url:fx2[0] && fx2[0].href, files:fx2, title:"Extraits", where:`${fx2.length} extraits dans le dossier de l'intervention`,
@@ -4742,6 +4782,553 @@ async function pollJob(){
     return;
   }
   jobT = setTimeout(pollJob, 1500);
+}
+
+/* ---------- découpe des rushs bruts ----------
+   Export discret (dernière ligne du menu Exporter) : les rushs d'origine autour d'un instant (tête de lecture ou marqueur),
+   avec une marge avant et après, sur toutes les pistes et leur télémétrie .SRT, sans réencodage. La taille affichée est
+   exacte : BACKEND.cutPlan calcule la découpe sans rien écrire, BACKEND.cut l'écrit.
+   Un MP4 ou un MOV est une suite de boîtes (taille, type, contenu) : « mdat » porte les images, « moov » l'index des pistes.
+   mp4Cut garde tels quels les octets des échantillons de la période et ne réécrit que l'index ; dans le navigateur, le
+   fichier produit est un Blob fait de tranches du fichier source (rien n'est chargé en mémoire).
+   mp4Cut, srtCut et cutName sont les miroirs de mp4_cut, srt_cut et cut_name dans server.py : mêmes octets en sortie. */
+const CUT_TITLE = "Rushs bruts découpés";
+const CUT = {at:"", t0:0, avant:5, apres:2, meta:true, srt:true, off:{}, files:[], plan:null, err:"", seq:0, timer:0, libre:null, outs:null};
+try { const o = JSON.parse(localStorage.getItem("esam-decoupe") || "{}"); if(o.avant >= 0) CUT.avant = +o.avant; if(o.apres >= 0) CUT.apres = +o.apres; if(o.meta === false) CUT.meta = false; } catch(e){}
+const SRTS = {};          // télémétrie .SRT chargée avec les vidéos (mode navigateur) : nom sans extension, en minuscules -> {file, txt}
+function stemOf(name){ const i = name.lastIndexOf("."); return (i > 0 ? name.slice(0, i) : name).toLowerCase(); }
+function srtAdd(list){ let n = 0; Array.prototype.forEach.call(list, f => { if(/\.srt$/i.test(f.name) && !/\.commentaires-ESAM\.srt$/i.test(f.name)){ SRTS[stemOf(f.name)] = {file:f, txt:null}; n++; } }); return n; }
+function srtForget(){ Object.keys(SRTS).forEach(k => { delete SRTS[k]; }); }
+function fmtSize(n){
+  const mo = n/1048576, fr = (x, d) => x.toFixed(d).replace(".", ",");
+  if(mo >= 1000) return `${fr(mo/1024, mo >= 102400 ? 0 : 1)} Go`;
+  if(mo >= 10) return `${Math.round(mo)} Mo`;
+  if(mo >= 0.1) return `${fr(mo, 1)} Mo`;
+  return `${Math.max(1, Math.round(n/1024))} Ko`;
+}
+
+/* ----- boîtes MP4 ----- */
+function mp4U64(dv, o){ return dv.getUint32(o)*4294967296 + dv.getUint32(o+4); }
+function mp4I64(dv, o){ return dv.getInt32(o)*4294967296 + dv.getUint32(o+4); }
+function mp4Kids(b, a, z){
+  // boîtes rangées entre les positions a et z : {t : type, a : début, c : début du contenu, z : fin}
+  const out = [], dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  while(a + 8 <= z){
+    let n = dv.getUint32(a), h = 8;
+    const t = String.fromCharCode(b[a+4], b[a+5], b[a+6], b[a+7]);
+    if(n === 1){ if(a + 16 > z) break; n = mp4U64(dv, a+8); h = 16; }
+    else if(n === 0) n = z - a;
+    if(n < h || a + n > z) break;
+    out.push({t:t, a:a, c:a+h, z:a+n}); a += n;
+  }
+  return out;
+}
+function mp4Cat(parts){
+  let n = 0, k = 0; parts.forEach(p => { n += p.length; });
+  const o = new Uint8Array(n); parts.forEach(p => { o.set(p, k); k += p.length; });
+  return o;
+}
+function mp4Box(t, parts){
+  const body = mp4Cat(parts), o = new Uint8Array(8 + body.length);
+  new DataView(o.buffer).setUint32(0, o.length);
+  for(let i=0;i<4;i++) o[4+i] = t.charCodeAt(i);
+  o.set(body, 8); return o;
+}
+/* entiers gros-boutistes, le format répété tant qu'il reste des valeurs : I et i sur 4 octets, Q et q sur 8 */
+function mp4Pack(fmt, vals){
+  let size = 0, p = 0;
+  for(let i=0;i<vals.length;i++) size += fmt[i % fmt.length] === "Q" || fmt[i % fmt.length] === "q" ? 8 : 4;
+  const o = new Uint8Array(size), dv = new DataView(o.buffer);
+  for(let i=0;i<vals.length;i++){
+    const f = fmt[i % fmt.length], x = vals[i];
+    if(f === "I"){ dv.setUint32(p, x); p += 4; }
+    else if(f === "i"){ dv.setInt32(p, x); p += 4; }
+    else { dv.setUint32(p, Math.floor(x/4294967296) >>> 0); dv.setUint32(p+4, ((x % 4294967296) + 4294967296) % 4294967296); p += 8; }
+  }
+  return o;
+}
+/* valeurs successives regroupées, à plat : nombre, valeur, nombre, valeur... */
+function mp4Runs(arr, j0, j1){
+  const out = [];
+  for(let j=j0;j<j1;j++){ const l = out.length; if(l && out[l-1] === arr[j]) out[l-2]++; else out.push(1, arr[j]); }
+  return out;
+}
+/* boîtes ftyp et moov d'un fichier (octets entiers, en-tête compris), lues sans charger les images */
+async function mp4Head(file){
+  let pos = 0, ftyp = null, moov = null;
+  while(pos + 8 <= file.size){
+    const h = new DataView(await file.slice(pos, pos+16).arrayBuffer());
+    if(h.byteLength < 8) break;
+    let n = h.getUint32(0), hl = 8;
+    const t = String.fromCharCode(h.getUint8(4), h.getUint8(5), h.getUint8(6), h.getUint8(7));
+    if(n === 1){ if(h.byteLength < 16) break; n = mp4U64(h, 8); hl = 16; }
+    else if(n === 0) n = file.size - pos;
+    if(n < hl) break;
+    if(t === "moof") throw new Error("MP4 fragmenté");
+    if((t === "ftyp" || t === "moov") && pos + n <= file.size){
+      if(n > 536870912) throw new Error("index du fichier trop gros");
+      const data = new Uint8Array(await file.slice(pos, pos+n).arrayBuffer());
+      if(t === "ftyp"){ if(!ftyp) ftyp = data; } else if(!moov) moov = data;
+    }
+    pos += n;
+  }
+  if(!moov) throw new Error("fichier sans index (moov)");
+  return {ftyp:ftyp || new Uint8Array(0), moov:moov};
+}
+/* tables d'une piste : type, échelle de temps, et par échantillon durée, date de décodage, décalage d'affichage, taille,
+   place dans le fichier, image clé */
+function mp4Track(b, dv, trak){
+  const tr = {box:trak, hdlr:"", ts:1, n:0, shift:0, edts:false, delay:0, mt:0, elst:null}, st = {};
+  mp4Kids(b, trak.c, trak.z).forEach(k => {
+    if(k.t === "edts"){ tr.edts = true; mp4Kids(b, k.c, k.z).forEach(k2 => { if(k2.t === "elst") tr.elst = k2; }); }
+    if(k.t !== "mdia") return;
+    mp4Kids(b, k.c, k.z).forEach(k2 => {
+      if(k2.t === "mdhd") tr.ts = dv.getUint32(k2.c + (b[k2.c] === 1 ? 20 : 12)) || 1;
+      else if(k2.t === "hdlr") tr.hdlr = String.fromCharCode(b[k2.c+8], b[k2.c+9], b[k2.c+10], b[k2.c+11]);
+      else if(k2.t === "minf") mp4Kids(b, k2.c, k2.z).forEach(k3 => { if(k3.t === "stbl") mp4Kids(b, k3.c, k3.z).forEach(k4 => { if(!st[k4.t]) st[k4.t] = k4; }); });
+    });
+  });
+  if(!st.stsz || !st.stts || !st.stsc || (!st.stco && !st.co64)){
+    if(st.stz2) throw new Error("table de tailles compacte (stz2) non prise en charge");
+    return tr;
+  }
+  let c = st.stsz.c, n = dv.getUint32(c+8), f = 0;
+  const uni = dv.getUint32(c+4), size = new Uint32Array(n);
+  if(uni) size.fill(uni); else for(let i=0;i<n;i++) size[i] = dv.getUint32(c+12+i*4);
+  tr.uni = uni;
+  c = st.stts.c; const dur = new Uint32Array(n);
+  for(let i=0, m=dv.getUint32(c+4); i<m && f<n; i++){ const k = Math.min(dv.getUint32(c+8+i*8), n - f); dur.fill(dv.getUint32(c+12+i*8), f, f+k); f += k; }
+  if(f < n) dur.fill(f ? dur[f-1] : 0, f);
+  let cto = null;
+  if(st.ctts){
+    c = st.ctts.c; cto = new Int32Array(n); tr.ctts = b.slice(c, c+4); f = 0;
+    for(let i=0, m=dv.getUint32(c+4); i<m && f<n; i++){ const k = Math.min(dv.getUint32(c+8+i*8), n - f); cto.fill(dv.getInt32(c+12+i*8), f, f+k); f += k; }
+  }
+  ["stss","stps"].forEach(key => {
+    if(!st[key]) return;
+    const c2 = st[key].c, s = new Set(); for(let i=0, m=dv.getUint32(c2+4); i<m; i++) s.add(dv.getUint32(c2+8+i*4));
+    tr[key] = s;
+  });
+  const co = [], ent = [];
+  if(st.co64){ c = st.co64.c; for(let i=0, m=dv.getUint32(c+4); i<m; i++) co.push(mp4U64(dv, c+8+i*8)); }
+  else { c = st.stco.c; for(let i=0, m=dv.getUint32(c+4); i<m; i++) co.push(dv.getUint32(c+8+i*4)); }
+  c = st.stsc.c; for(let i=0, m=dv.getUint32(c+4); i<m; i++) ent.push([dv.getUint32(c+8+i*12), dv.getUint32(c+12+i*12), dv.getUint32(c+16+i*12)]);
+  const off = new Float64Array(n), sdi = new Uint32Array(n).fill(1);
+  let j = 0, e = 0;
+  for(let ci=0; ci<co.length; ci++){
+    if(!ent.length || j >= n) break;
+    while(e + 1 < ent.length && ent[e+1][0] <= ci + 1) e++;
+    let o = co[ci];
+    for(let q=0; q<ent[e][1]; q++){ if(j >= n) break; off[j] = o; sdi[j] = ent[e][2]; o += size[j]; j++; }
+  }
+  n = j;
+  const dts = new Float64Array(n); let t = 0;
+  for(let i=0;i<n;i++){ dts[i] = t; t += dur[i]; }
+  // décalage d'affichage de la piste (liste de montage) : retard initial, puis début pris dans le média
+  if(tr.elst){
+    const c2 = tr.elst.c, v1 = b[c2] === 1; let p = c2 + 8;
+    for(let i=0, m=dv.getUint32(c2+4); i<m; i++){
+      if(p + (v1 ? 20 : 12) > tr.elst.z) break;
+      const sd = v1 ? mp4U64(dv, p) : dv.getUint32(p), mtv = v1 ? mp4I64(dv, p+8) : dv.getInt32(p+4);
+      p += v1 ? 20 : 12;
+      if(mtv < 0){ tr.delay += sd; continue; }
+      tr.mt = mtv; break;
+    }
+  }
+  tr.n = n; tr.size = size; tr.dur = dur; tr.dts = dts; tr.cto = cto; tr.off = off; tr.sdi = sdi;
+  return tr;
+}
+/* Découpe sans réencodage entre a et b (secondes d'affichage). La coupe commence à l'image clé qui précède a.
+   Rend {tete : octets à écrire d'abord (ftyp, moov réécrit, en-tête de mdat), plages : [[début, fin]] des octets du
+   fichier source à recopier ensuite, taille, debut et fin réels en secondes de la source}.
+   meta false : seules les pistes d'image et de son restent, sans date, appareil, GPS ni piste de données.
+   Miroir de mp4_cut dans server.py. */
+function mp4Cut(ftyp, moov, a, b, meta){
+  const dv = new DataView(moov.buffer, moov.byteOffset, moov.byteLength), top = mp4Kids(moov, 0, moov.length);
+  if(!top.length || top[0].t !== "moov") throw new Error("fichier sans index (moov)");
+  const kids = mp4Kids(moov, top[0].c, top[0].z);
+  if(kids.some(k => k.t === "mvex")) throw new Error("MP4 fragmenté");
+  const mv = kids.find(k => k.t === "mvhd");
+  if(!mv) throw new Error("fichier sans en-tête de film (mvhd)");
+  const mts = dv.getUint32(mv.c + (moov[mv.c] === 1 ? 20 : 12)) || 1;
+  const tracks = kids.filter(k => k.t === "trak").map(k => mp4Track(moov, dv, k));
+  tracks.forEach(tr => { tr.shift = tr.delay/mts - tr.mt/tr.ts; });
+  let ref = null;
+  tracks.forEach(tr => { if(tr.hdlr === "vide" && tr.n && (!ref || tr.n > ref.n)) ref = tr; });
+  if(!ref) throw new Error("aucune image dans ce fichier");
+  const pres = (tr, j) => (tr.dts[j] + (tr.cto ? tr.cto[j] : 0))/tr.ts + tr.shift, EPS = 0.0005, half = x => Math.floor(x + 0.5);
+  // piste d'image : de la dernière image clé affichée au plus tard à a, à la dernière image affichée avant b
+  const sync = ref.stss || null; let i0 = 0, i1 = 0;
+  for(let j=0;j<ref.n;j++){ const p = pres(ref, j); if(p <= a + EPS && (!sync || sync.has(j+1))) i0 = j; if(p < b - EPS) i1 = j + 1; }
+  if(i1 <= i0) throw new Error("aucune image sur cette période");
+  const P0 = pres(ref, i0), whole = i1 >= ref.n;
+  ref.j0 = i0; ref.j1 = i1;
+  tracks.forEach(tr => {
+    if(tr === ref || !tr.n) return;
+    if(!meta && tr.hdlr !== "vide" && tr.hdlr !== "soun") return;
+    const sy = tr.stss || null; let j0 = -1, j1 = 0, k = 0;
+    for(let j=0;j<tr.n;j++){
+      const p = tr.dts[j]/tr.ts + tr.shift;
+      if(!sy || sy.has(j+1)) k = j;
+      if(j0 < 0 && p + tr.dur[j]/tr.ts > P0 + EPS) j0 = k;
+      if(p < b - EPS) j1 = j + 1;
+    }
+    if(whole) j1 = tr.n;
+    if(j0 >= 0 && j1 > j0){ tr.j0 = j0; tr.j1 = j1; }
+  });
+  const kept = tracks.filter(tr => tr.j0 != null), drop = kept.length < tracks.length, spans = [];
+  // morceaux contigus de chaque piste, puis plages d'octets à recopier, dans l'ordre du fichier
+  kept.forEach(tr => {
+    const ch = [];
+    for(let j=tr.j0;j<tr.j1;j++){
+      const l = ch[ch.length-1];
+      if(l && l[2] === tr.sdi[j] && l[3] + l[4] === tr.off[j]){ l[1]++; l[4] += tr.size[j]; }
+      else ch.push([j, 1, tr.sdi[j], tr.off[j], tr.size[j]]);
+    }
+    tr.ch = ch; ch.forEach(x => { if(x[4] > 0) spans.push([x[3], x[3] + x[4]]); });
+  });
+  spans.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+  const rs = [], re = [], base = []; let total = 0;
+  spans.forEach(sp => {
+    const l = rs.length - 1;
+    if(rs.length && sp[0] <= re[l]){ if(sp[1] > re[l]){ total += sp[1] - re[l]; re[l] = sp[1]; } }
+    else { rs.push(sp[0]); re.push(sp[1]); base.push(total); total += sp[1] - sp[0]; }
+  });
+  function moved(o){
+    if(!rs.length) return 0;
+    let lo = 0, hi = rs.length - 1, i = 0;
+    while(lo <= hi){ const mid = (lo + hi) >> 1; if(rs[mid] <= o){ i = mid; lo = mid + 1; } else hi = mid - 1; }
+    return base[i] + Math.min(o, re[i]) - rs[i];
+  }
+  // durées et liste de montage de chaque piste : l'image clé de départ s'affiche à zéro, les autres pistes restent calées
+  const shiftsec = half(P0);
+  [ref].concat(kept.filter(x => x !== ref)).forEach(tr => {
+    const j0 = tr.j0, j1 = tr.j1, ts = tr.ts, D0 = tr.dts[j0];
+    tr.media = tr.dts[j1-1] + tr.dur[j1-1] - D0;
+    let end = 0;
+    for(let j=j0;j<j1;j++){ const x = tr.dts[j] - D0 + (tr.cto ? tr.cto[j] : 0) + tr.dur[j]; if(x > end) end = x; }
+    let mt = tr === ref ? Math.max(0, tr.cto ? tr.cto[j0] : 0) : half((P0 - tr.shift)*ts - D0), wait = 0;
+    if(mt < 0){ wait = half(-mt/ts*mts); mt = 0; }
+    let seg = Math.max(0, half((end - mt)/ts*mts));
+    if(tr !== ref) seg = Math.min(seg, Math.max(0, ref.tdur - wait));      // une piste ne dure pas plus que l'image
+    tr.edit = tr.edts || wait || mt ? [wait, seg, mt] : null;
+    tr.tdur = wait + seg;
+  });
+  const fin = P0 + ref.tdur/mts, mdur = kept.reduce((m, tr) => Math.max(m, tr.tdur), 0);
+  function put(d, p, w, x){ if(w === 8){ d.setUint32(p, Math.floor(x/4294967296)); d.setUint32(p+4, x % 4294967296); } else d.setUint32(p, x); }
+  /* champ version (1 : dates et durée sur 8 octets) : date de création décalée du début de la coupe, ou effacée ; durée */
+  function stamp(k, n, dur){
+    const o = moov.slice(k.c, k.z), d = new DataView(o.buffer), w = o[0] === 1 ? 8 : 4;
+    for(let q=0;q<2;q++){
+      const p = 4 + q*w; let x = w === 8 ? mp4U64(d, p) : d.getUint32(p);
+      x = !meta ? 0 : x && q === 0 ? (w === 8 ? x + shiftsec : (x + shiftsec) % 4294967296) : x;
+      put(d, p, w, x);
+    }
+    put(d, 4 + 2*w + n, w, w === 8 ? dur : Math.min(dur, 4294967295));
+    return o;
+  }
+  function stbl(tr, c, z, start){
+    const out = [], j0 = tr.j0, j1 = tr.j1, n = j1 - j0;
+    mp4Kids(moov, c, z).forEach(k => {
+      const t = k.t;
+      if(t === "stsd" || t === "sgpd" || t === "cslg") out.push(moov.subarray(k.a, k.z));
+      else if(t === "stts"){ const r = mp4Runs(tr.dur, j0, j1); out.push(mp4Box(t, [mp4Pack("I", [0, r.length/2]), mp4Pack("I", r)])); }
+      else if(t === "ctts"){ const r = mp4Runs(tr.cto, j0, j1); out.push(mp4Box(t, [tr.ctts, mp4Pack("I", [r.length/2]), mp4Pack("Ii", r)])); }
+      else if(t === "stss" || t === "stps"){ const r = []; for(let j=j0;j<j1;j++) if(tr[t].has(j+1)) r.push(j - j0 + 1); out.push(mp4Box(t, [mp4Pack("I", [0, r.length]), mp4Pack("I", r)])); }
+      else if(t === "stsz") out.push(mp4Box(t, [mp4Pack("I", [0, tr.uni, n]), tr.uni ? new Uint8Array(0) : mp4Pack("I", tr.size.subarray(j0, j1))]));
+      else if(t === "stsc"){
+        const r = [];
+        tr.ch.forEach((ch, q) => { const l = r.length; if(!l || r[l-2] !== ch[1] || r[l-1] !== ch[2]) r.push(q + 1, ch[1], ch[2]); });
+        out.push(mp4Box(t, [mp4Pack("I", [0, r.length/3]), mp4Pack("I", r)]));
+      }
+      else if(t === "stco" || t === "co64"){ const r = tr.ch.map(ch => start + moved(ch[3])); out.push(mp4Box("co64", [mp4Pack("I", [0, r.length]), mp4Pack("Q", r)])); }
+      else if(t === "sdtp" && k.z - k.c >= 4 + tr.n) out.push(mp4Box(t, [moov.subarray(k.c, k.c+4), moov.subarray(k.c+4+j0, k.c+4+j1)]));
+      else if(t === "sbgp"){
+        const h = moov[k.c] === 1 ? 12 : 8, r = []; let pos = 0;
+        for(let i=0, m=dv.getUint32(k.c+h); i<m; i++){
+          const cnt = dv.getUint32(k.c+h+4+i*8), lo = Math.max(pos, j0), hi = Math.min(pos + cnt, j1); pos += cnt;
+          if(hi > lo) r.push(hi - lo, dv.getUint32(k.c+h+8+i*8));
+        }
+        out.push(mp4Box(t, [moov.subarray(k.c, k.c+h), mp4Pack("I", [r.length/2]), mp4Pack("I", r)]));
+      }
+    });
+    return out;
+  }
+  /* réécrit le contenu d'une boîte de la piste ; path : mdia, minf */
+  function nest(tr, c, z, path, start){
+    return mp4Kids(moov, c, z).map(k => {
+      if(path === "mdia" && k.t === "mdhd") return mp4Box(k.t, [stamp(k, 4, tr.media)]);
+      if(path === "mdia" && k.t === "minf") return mp4Box(k.t, nest(tr, k.c, k.z, k.t, start));
+      if(path === "minf" && k.t === "stbl") return mp4Box(k.t, stbl(tr, k.c, k.z, start));
+      return moov.subarray(k.a, k.z);
+    });
+  }
+  function edts(tr){
+    if(!tr.edit) return [];
+    const ent = (tr.edit[0] ? [[tr.edit[0], -1]] : []).concat([[tr.edit[1], tr.edit[2]]]), flat = [];
+    const v1 = ent.some(x => x[0] > 4294967295 || x[1] > 2147483647);
+    ent.forEach(x => { flat.push(x[0], x[1], 65536); });
+    return [mp4Box("edts", [mp4Box("elst", [mp4Pack("I", [v1 ? 16777216 : 0, ent.length]), mp4Pack(v1 ? "QqI" : "IiI", flat)])])];
+  }
+  function trak(tr, start){
+    let out = [], done = false;
+    mp4Kids(moov, tr.box.c, tr.box.z).forEach(k => {
+      const t = k.t;
+      if(t === "tkhd"){ out.push(mp4Box(t, [stamp(k, 8, tr.tdur)])); if(!tr.edts) out = out.concat(edts(tr)); }
+      else if(t === "edts"){ if(!done){ out = out.concat(edts(tr)); done = true; } }
+      else if(t === "mdia") out.push(mp4Box(t, nest(tr, k.c, k.z, t, start)));
+      else if(t === "tref" && (drop || !meta)) return;
+      else if((t === "udta" || t === "meta" || t === "uuid") && !meta) return;
+      else out.push(moov.subarray(k.a, k.z));
+    });
+    return out;
+  }
+  function build(start){
+    const out = [];
+    kids.forEach(k => {
+      const t = k.t;
+      if(t === "mvhd") out.push(mp4Box(t, [stamp(k, 4, mdur)]));
+      else if(t === "trak"){ const tr = tracks.find(x => x.box === k); if(tr.j0 != null) out.push(mp4Box(t, trak(tr, start))); }
+      else if((t === "udta" || t === "meta" || t === "uuid") && !meta) return;
+      else out.push(moov.subarray(k.a, k.z));
+    });
+    return mp4Box("moov", out);
+  }
+  const start = ftyp.length + build(0).length + 16;
+  const tete = mp4Cat([ftyp, build(start), mp4Pack("I", [1]), new Uint8Array([109, 100, 97, 116]), mp4Pack("Q", [16 + total])]);
+  return {tete:tete, plages:rs.map((s, i) => [s, re[i]]), taille:tete.length + total, debut:P0, fin:fin, pistes:kept.length};
+}
+/* fichier découpé : l'en-tête réécrit, puis des tranches du fichier source (le navigateur les lit au moment d'enregistrer) */
+function cutBlob(file, k){ return new Blob([k.tete].concat(k.plages.map(r => file.slice(r[0], r[1]))), {type:file.type || "video/mp4"}); }
+
+/* Sous-titres (télémétrie DJI .SRT) de la période a à b, en secondes : blocs gardés, renumérotés, temps ramenés au début
+   de la coupe ; le texte de chaque bloc est gardé tel quel. Miroir de srt_cut dans server.py. */
+const SRT_T = /([0-9]+):([0-9][0-9]):([0-9][0-9])[,.]([0-9][0-9][0-9])[ \t]*-->[ \t]*([0-9]+):([0-9][0-9]):([0-9][0-9])[,.]([0-9][0-9][0-9])/;
+function srtCut(txt, a, b){
+  const aMs = Math.floor(a*1000 + 0.5), bMs = Math.floor(b*1000 + 0.5);
+  const st = x => `${pad(Math.floor(x/3600000))}:${pad(Math.floor(x%3600000/60000))}:${pad(Math.floor(x%60000/1000))},${(`00${x%1000}`).slice(-3)}`;
+  let out = "", n = 0;
+  txt = txt.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  if(txt.charCodeAt(0) === 0xFEFF) txt = txt.slice(1);
+  txt.split(/\n[ \t]*\n/).forEach(bloc => {
+    const lines = bloc.replace(/^\n+|\n+$/g, "").split("\n");
+    const k = lines[0].indexOf("-->") >= 0 ? 0 : lines.length > 1 && lines[1].indexOf("-->") >= 0 ? 1 : -1;
+    const m = k >= 0 ? SRT_T.exec(lines[k]) : null;
+    if(!m) return;
+    const s = ((+m[1]*60 + +m[2])*60 + +m[3])*1000 + +m[4], e = ((+m[5]*60 + +m[6])*60 + +m[7])*1000 + +m[8];
+    if(e <= aMs || s >= bMs) return;
+    n++;
+    out += `${n}\n${st(Math.max(0, s - aMs))} --> ${st(Math.min(e, bMs) - aMs)}\n${lines.slice(k+1).join("\n")}\n\n`;
+  });
+  return out;
+}
+/* Nom d'un rush découpé à partir de debut secondes. Nom DJI : l'heure du nom avance d'autant, pour que le fichier reste
+   calé sur l'heure réelle quand il est rouvert ; autre nom : suffixe _extrait_HHMMSS (place dans le fichier d'origine).
+   Miroir de cut_name dans server.py. */
+const DJI_NOM = /^([\s\S]*?DJI_)([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})(_[0-9]{3,4}_[A-Za-z][\s\S]*)$/;
+function cutName(name, debut){
+  const sec = Math.max(0, Math.floor(debut + 0.5)), m = DJI_NOM.exec(name);
+  if(m){
+    const d = new Date(0); d.setUTCFullYear(+m[2], +m[3]-1, +m[4]); d.setUTCHours(+m[5], +m[6], +m[7], 0);
+    const ok = +m[2] >= 1 && d.getUTCFullYear() === +m[2] && d.getUTCMonth() === +m[3]-1 && d.getUTCDate() === +m[4] && d.getUTCHours() === +m[5] && d.getUTCMinutes() === +m[6] && d.getUTCSeconds() === +m[7];
+    if(ok){
+      d.setTime(d.getTime() + sec*1000);
+      if(d.getUTCFullYear() <= 9999) return `${m[1]}${(`000${d.getUTCFullYear()}`).slice(-4)}${pad(d.getUTCMonth()+1)}${pad(d.getUTCDate())}${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}${m[8]}`;
+    }
+  }
+  if(!sec) return name;
+  const i = name.lastIndexOf("."), stem = i > 0 ? name.slice(0, i) : name, ext = i > 0 ? name.slice(i) : "";
+  return `${stem}_extrait_${pad(Math.floor(sec/3600))}${pad(Math.floor(sec%3600/60))}${pad(sec%60)}${ext}`;
+}
+
+/* ----- période, fichiers concernés, tailles ----- */
+/* période découpée, en secondes de timeline : de la marge avant l'instant (ou le début du passage choisi) à la marge après */
+function cutWindow(){
+  const m = CUT.at ? S.markers.find(x => x.id === CUT.at) : null;
+  const a = m ? m.at : CUT.t0, z = m ? (m.to != null ? m.to : m.at) : CUT.t0;
+  return {a:clamp(a - S.base - CUT.avant*60, 0, S.dur), z:clamp(z - S.base + CUT.apres*60, 0, S.dur)};
+}
+/* un élément par fichier qui a de l'image sur la période : {tr, c, from, to}, temps en secondes du fichier */
+function cutFiles(w){
+  const out = [];
+  S.tracks.forEach(tr => { tr.clips.forEach(c => {
+    if(!c.ok) return;
+    const from = Math.max(0, w.a - c.s), to = Math.min(c.dur, w.z - c.s);
+    if(to - from >= 0.1) out.push({tr:tr, c:c, from:from, to:to});
+  }); });
+  return out;
+}
+function cutFolder(w){ const t = x => clockAbs(S.base + x).replace(/:/g, ""); return `${outName("Rushs")}_${t(w.a)}-${t(w.z)}`; }
+/* fichiers à écrire : ceux des pistes cochées que l'on sait découper ; x.r est le résultat de cutPlan pour x.f */
+function cutSel(){
+  if(!CUT.plan) return [];
+  return CUT.files.map((f, i) => ({f:f, r:CUT.plan[i]})).filter(x => x.r && !x.r.err && !CUT.off[x.f.tr.lens]);
+}
+function cutTotal(sel){ return sel.reduce((t, x) => t + x.r.size + (CUT.srt && x.r.srt ? x.r.srt.size : 0), 0); }
+/* recalcule les tailles après un changement d'instant, de marge ou de métadonnées ; seule la dernière demande compte */
+function cutRefresh(now){
+  const w = cutWindow(), seq = ++CUT.seq;
+  CUT.files = cutFiles(w); CUT.plan = null; CUT.err = "";
+  clearTimeout(CUT.timer); cutRender();
+  if(!CUT.files.length) return;
+  CUT.timer = setTimeout(() => {
+    BACKEND.cutPlan({meta:CUT.meta, nom:cutFolder(w), files:CUT.files}).then(plan => { if(seq !== CUT.seq) return; CUT.plan = plan; cutRender(); },
+      e => { if(seq !== CUT.seq) return; CUT.err = errMsg(e); cutRender(); });
+  }, now ? 0 : 350);
+}
+function cutRender(){
+  const w = cutWindow(), plan = CUT.plan, sel = cutSel(), nf = x => `${x} fichier${x > 1 ? "s" : ""}`;
+  $("cutSpan").textContent = w.z - w.a >= 0.1 ? `De ${clockAbs(S.base + w.a)} à ${clockAbs(S.base + w.z)}, soit ${len(w.z - w.a)}${w.z - w.a < (CUT.avant + CUT.apres)*60 - 1 && !CUT.at ? " (limité aux images disponibles)" : ""}` : "Aucune image sur cette période.";
+  let rows = S.tracks.map(tr => {
+    const xs = CUT.files.map((f, i) => ({f:f, r:plan ? plan[i] : null})).filter(x => x.f.tr === tr);
+    if(!xs.length) return `<li><label><input type="checkbox" disabled><span><b>${esc(tr.name)}</b><small>Aucune image sur cette période</small></span></label></li>`;
+    const ok = xs.filter(x => x.r && !x.r.err), ko = xs.filter(x => x.r && x.r.err);
+    const dur = xs.reduce((t, x) => t + (x.r && !x.r.err ? x.r.fin - x.r.debut : x.f.to - x.f.from), 0);
+    const sizes = ok.length > 1 && ok.length <= 3 ? ` (${ok.map(x => fmtSize(x.r.size)).join(", ")})` : "";
+    const sz = !plan ? (CUT.err ? "" : "...") : ok.length ? fmtSize(ok.reduce((t, x) => t + x.r.size, 0)) : "";
+    return `<li><label><input type="checkbox" data-lens="${esc(tr.lens)}"${CUT.off[tr.lens] ? "" : " checked"}${plan && !ok.length ? " disabled" : ""}><span><b>${esc(tr.name)}</b><small>${nf(xs.length)}${sizes}, ${len(dur)}</small>${ko.map(x => `<small class="miss">[${esc(x.f.c.name)} : ${esc(x.r.err)}]</small>`).join("")}</span><span class="cutsz">${sz}</span></label></li>`;
+  }).join("");
+  const srts = sel.filter(x => x.r.srt), hasSrt = !!plan && CUT.plan.some(r => r && r.srt);
+  if(hasSrt) rows += `<li><label><input type="checkbox" data-srt="1"${CUT.srt ? " checked" : ""}><span><b>Télémétrie .SRT</b><small>${srts.length ? `${nf(srts.length)}, recalés sur les rushs découpés` : "Avec les pistes cochées"}</small></span><span class="cutsz">${srts.length ? fmtSize(srts.reduce((t, x) => t + x.r.srt.size, 0)) : ""}</span></label></li>`;
+  $("cutList").innerHTML = rows;
+  const total = cutTotal(sel), n = sel.length + (CUT.srt ? srts.length : 0);
+  $("cutTotLbl").textContent = plan && sel.length ? `Total, ${nf(n)}` : "Total";
+  $("cutTot").textContent = plan ? (sel.length ? fmtSize(total) : "-") : CUT.files.length && !CUT.err ? "..." : "-";
+  chipRow($("cutMeta"), ["Garder","Retirer"], (t, i) => CUT.meta === !i);
+  const short = BACKEND.pc && plan && CUT.libre != null && total > CUT.libre;
+  const note = $("cutNote"); note.classList.toggle("miss", !!CUT.err || short);
+  note.textContent = CUT.err ? `[Tailles non calculées : ${CUT.err}]`
+    : short ? `[Place insuffisante dans le dossier de l'intervention : ${fmtSize(CUT.libre)} libres.]`
+    : `${CUT.meta ? "Images et son recopiés tels quels, avec toutes les pistes du fichier et ses métadonnées." : "Images et son recopiés tels quels ; date, appareil, position GPS et pistes de données du drone sont retirés."}${!CUT.meta && CUT.srt && srts.length ? " Attention : la télémétrie .SRT contient la position GPS." : ""}${plan && !hasSrt ? ` Aucune télémétrie .SRT à côté de ces vidéos${BACKEND.pc ? "" : " (à choisir avec elles)"}.` : ""} La coupe part de l'image clé qui précède le début demandé. ${BACKEND.cutWhere()}`;
+  $("cutGo").disabled = !sel.length || !!short || CMP.running;
+}
+function cutShow(){
+  if(!S.clips.length || prodSource() || SRVS){ toast("La découpe porte sur les rushs d'origine."); return; }
+  if(CMP.running){ jobOpen(); return; }
+  v.pause();
+  CUT.t0 = S.base + S.t; CUT.at = ""; CUT.outs = null;
+  $("cutAt").innerHTML = `<option value="">Tête de lecture (${clockAbs(CUT.t0)})</option>${sorted().map((m, i) => `<option value="${esc(m.id)}">${i+1}. ${esc(label(m))} (${clockAbs(m.at)}${m.to != null ? ` à ${clockAbs(m.to)}` : ""})</option>`).join("")}`;
+  $("cutBefore").value = CUT.avant; $("cutAfter").value = CUT.apres;
+  jobTitle(CUT_TITLE); jobView("Cut"); jobOpen(); cutRefresh(true);
+}
+function cutBack(){ jobTitle(CUT_TITLE); jobView("Cut"); cutRefresh(true); }
+function cutKeep(){ try { localStorage.setItem("esam-decoupe", JSON.stringify({avant:CUT.avant, apres:CUT.apres, meta:CUT.meta})); } catch(e){} }
+$("xCutGo").onclick = xDo(cutShow);
+$("cutClose").onclick = jobClose;
+$("cutAt").addEventListener("change", e => { CUT.at = e.target.value; cutRefresh(); });
+["cutBefore","cutAfter"].forEach(id => { $(id).addEventListener("input", e => {
+  const x = e.target.valueAsNumber; if(!(x >= 0)) return;
+  CUT[id === "cutBefore" ? "avant" : "apres"] = Math.min(x, 600); cutKeep(); cutRefresh();
+}); });
+$("cutList").addEventListener("change", e => {
+  const c = e.target; if(c.dataset.srt) CUT.srt = c.checked; else if(c.dataset.lens) CUT.off[c.dataset.lens] = !c.checked; else return;
+  cutRender();
+  const again = $("cutList").querySelector(c.dataset.srt ? "[data-srt]" : `[data-lens="${c.dataset.lens.replace(/["\\]/g, "\\$&")}"]`); if(again) again.focus();
+});
+$("cutMeta").addEventListener("click", e => { const b = e.target.closest(".chip"); if(!b) return; CUT.meta = !+b.dataset.k; cutKeep(); cutRefresh(true); });
+$("cutGo").onclick = () => {
+  const sel = cutSel(); if(!sel.length) return;
+  BACKEND.busy(true);
+  BACKEND.cut({meta:CUT.meta, srt:CUT.srt, nom:cutFolder(cutWindow()), sel:sel}).then(() => { BACKEND.busy(false); }, err => {
+    BACKEND.busy(false); CMP.running = false;
+    try { console.error(err); } catch(e){}
+    jobError(`La découpe n'a pas pu être faite : ${errMsg(err)}.`, cutBack);
+  });
+};
+function cutMetaTxt(meta){ return meta ? "Métadonnées d'origine gardées." : "Sans date, appareil ni position GPS."; }
+
+/* ----- navigateur ----- */
+async function cutPlanLocal(spec){
+  const out = [];
+  for(let i=0;i<spec.files.length;i++){
+    const c = spec.files[i].c, r = {};
+    try {
+      if(!c.file) throw new Error("fichier d'origine absent");
+      if(!c.mp4h) c.mp4h = await mp4Head(c.file);
+      const k = mp4Cut(c.mp4h.ftyp, c.mp4h.moov, spec.files[i].from, spec.files[i].to, spec.meta);
+      r.out = cutName(c.name, k.debut); r.debut = k.debut; r.fin = k.fin; r.size = k.taille; r.cut = k;
+      const sf = SRTS[stemOf(c.name)];
+      if(sf){
+        if(sf.txt == null) sf.txt = await sf.file.text();
+        const txt = srtCut(sf.txt, k.debut, k.fin), ext = sf.file.name.slice(sf.file.name.lastIndexOf("."));
+        r.srt = {out:r.out.slice(0, r.out.lastIndexOf(".") > 0 ? r.out.lastIndexOf(".") : r.out.length) + ext, size:new Blob([txt]).size, txt:txt};
+      }
+    } catch(e){ r.err = e instanceof RangeError ? "index du fichier illisible" : errMsg(e); }
+    out.push(r);
+  }
+  return out;
+}
+function cutWhereLocal(){
+  return S.dirHandle ? "Les fichiers seront écrits dans un sous-dossier du dossier des rushs." : canDir ? "Vous choisirez le dossier où les écrire." : "Les fichiers seront à enregistrer un par un.";
+}
+const CUT_STOP = {};          // annulation pendant l'écriture
+async function cutWrite(dir, name, blob, tick){
+  const w = await (await dir.getFileHandle(name, {create:true})).createWritable(), STEP = 16*1048576;
+  try {
+    for(let p=0; p<blob.size; p+=STEP){ if(CMP.cancel) throw CUT_STOP; await w.write(blob.slice(p, p + STEP)); tick(Math.min(STEP, blob.size - p)); }
+    await w.close();
+  } catch(e){
+    try { await w.abort(); } catch(e2){}
+    try { await dir.removeEntry(name); } catch(e2){}
+    throw e;
+  }
+}
+async function cutRunLocal(spec){
+  let dir = S.dirHandle || null;
+  if(!dir && canDir){
+    try { dir = await window.showDirectoryPicker({id:"esam-decoupe", mode:"readwrite"}); }
+    catch(e){ if(e && e.name === "AbortError") return; dir = null; }
+  }
+  if(dir && dir.requestPermission && (await dir.queryPermission({mode:"readwrite"})) !== "granted" && (await dir.requestPermission({mode:"readwrite"})) !== "granted") throw new Error("autorisation refusée");
+  const outs = [];
+  spec.sel.forEach(x => {
+    outs.push({name:x.r.out, blob:cutBlob(x.f.c.file, x.r.cut)});
+    if(spec.srt && x.r.srt) outs.push({name:x.r.srt.out, blob:new Blob([x.r.srt.txt], {type:"text/plain"})});
+  });
+  const total = outs.reduce((t, o) => t + o.blob.size, 0), files = outs.map(o => ({name:`${o.name} (${fmtSize(o.blob.size)})`}));
+  CUT.outs = outs;
+  if(!dir){
+    jobDone({title:CUT_TITLE, files:files, where:`${outs.length} fichier${outs.length > 1 ? "s" : ""}, ${fmtSize(total)}`, onBack:cutBack, onSave:cutSaveAll,
+      saveLabel:outs.length > 1 ? `Enregistrer les ${outs.length} fichiers` : "Enregistrer le fichier",
+      info:`Découpe prête, sans réencodage. ${cutMetaTxt(spec.meta)} Gardez cette page ouverte jusqu'à la fin des enregistrements.`});
+    return;
+  }
+  const sub = await dir.getDirectoryHandle(spec.nom, {create:true}), t0 = performance.now();
+  jobRun(LOCAL_RUN_MSG, 0, 0, CUT_TITLE); CMP.running = true; CMP.cancel = false;
+  let done = 0;
+  try {
+    for(let i=0;i<outs.length;i++){
+      const o = outs[i];
+      await cutWrite(sub, o.name, o.blob, n => { done += n; const fr = done/Math.max(1, total); jobProgress(fr, `Fichier ${i+1} sur ${outs.length} : ${o.name} (${Math.round(fr*100)} %)`); });
+    }
+  } catch(e){
+    CMP.running = false;
+    if(e === CUT_STOP){ CMP.cancel = false; cutBack(); toast("Découpe annulée."); return; }
+    throw e;
+  }
+  CMP.running = false;
+  jobDone({title:CUT_TITLE, files:files, where:`${outs.length} fichier${outs.length > 1 ? "s" : ""} dans le dossier ${dir.name}/${spec.nom}`, onBack:cutBack,
+    info:`${fmtSize(total)} au total, recopiés sans réencodage ${enDuree((performance.now() - t0)/1000)}. ${cutMetaTxt(spec.meta)}`});
+  toast("Rushs découpés.");
+}
+async function cutSaveAll(){
+  const outs = CUT.outs || [];
+  for(let i=0;i<outs.length;i++){ if(!(await saveFile(outs[i].name, outs[i].blob))) return; if(i + 1 < outs.length) await new Promise(r => { setTimeout(r, 800); }); }
+  toast(outs.length > 1 ? "Fichiers enregistrés." : "Fichier enregistré.");
+}
+
+/* ----- PC ----- */
+async function cutPlanRemote(spec){
+  const r = await api("api/decoupe", {d:SRVD, essai:true, meta:spec.meta, nom:spec.nom, fichiers:spec.files.map(f => ({fichier:f.c.name, debut:f.from, fin:f.to}))});
+  CUT.libre = r.libre;
+  return r.fichiers.map(x => ({out:x.sortie, debut:x.debut, fin:x.fin, size:x.taille, srt:x.srt ? {out:x.srt.sortie, size:x.srt.taille} : null, err:x.erreur}));
+}
+async function cutRunRemote(spec){
+  const job = await api("api/decoupe", {d:SRVD, nom:spec.nom, meta:spec.meta, srt:spec.srt, fichiers:spec.sel.map(x => ({fichier:x.f.c.name, debut:x.f.from, fin:x.f.to}))});
+  CMP.job = job.id; CMP.running = true;
+  jobRun("La découpe se fait sur le PC. Vous pouvez fermer l'appli : les fichiers arriveront dans le dossier de l'intervention.", 0, 0, CUT_TITLE);
+  jobProgress(0, "Envoyé au PC");
+  pollJob();
 }
 
 /* ---------- moteur de calcul : navigateur (LOCAL) ou PC (PC) ---------- */
@@ -4775,6 +5362,9 @@ const LOCAL = {
   outSize:outDims,                        // taille de la vidéo compilée : celle des rushs (recadrée en 9:16 en vertical)
   reel:runReelLocal,                      // réel ou story rendus par le navigateur
   busy:localBusy,                         // calcul en cours : avertir avant de fermer l'onglet, garder l'écran allumé
+  cutPlan:cutPlanLocal,                   // découpe des rushs bruts : tailles exactes, lues dans l'index des fichiers choisis
+  cut:cutRunLocal,                        // écrite dans un dossier (Chrome, Edge sur ordinateur) ou proposée à l'enregistrement
+  cutWhere:cutWhereLocal,                 // phrase qui dit où iront les fichiers
   compileFailed:function(msg){ jobError(`La vidéo n'a pas pu être fabriquée dans ce navigateur : ${msg}. Réessayez, ou faites le calcul sur le PC de traitement. (Appli v${APP_VERSION}, stockage : ${CMP.store || "?"})`, cmpRestart); },
   reset:function(){}
 };
@@ -4802,6 +5392,9 @@ let PC = {
   outSize:function(){ return CMP.fmt === "v" ? {W:1080, H:1920} : {W:1920, H:1080}; },     // cartons et ouverture envoyés au PC à cette taille
   reel:runReelRemote,
   busy:function(){},                      // le calcul tourne sur le PC : l'appli peut être fermée
+  cutPlan:cutPlanRemote,                  // découpe des rushs bruts : tailles demandées au PC (api/decoupe, essai)
+  cut:cutRunRemote,                       // calcul « decoupe » sur le PC, suivi par pollJob
+  cutWhere:function(){ return "Les fichiers iront dans un sous-dossier du dossier de l'intervention."; },
   compileFailed:function(msg){ jobView("Setup"); toast(`Le PC n'a pas pu lancer le calcul : ${msg}. Réessayez dans un instant.`); },
   reset:function(){ SRVD = null; SRVS = ""; refreshList(); }
 };
@@ -7626,6 +8219,17 @@ window.ESAM_TEST = {storyCuts:(durs, fin) => {
 /* échelle de la timeline : conversion temps <-> position, coupures, bascule */
 window.ESAM_TEST.tl = {x:t => tlX(t), t:x => tlT(x), dur:() => S.dur, compact:() => TLC, setCompact:on => setCompact(on),
   segs:() => tlLayout().segs.map(g => Object.assign({}, g)), clips:() => S.tracks.map(tr => tr.clips.filter(c => c.ok).map(c => [c.s, c.e]))};
+/* découpe des rushs bruts : nom, télémétrie et fichier découpé (octets en base64, pour comparer avec server.py), état de l'écran */
+window.ESAM_TEST.cut = {name:(n, d) => cutName(n, d), srt:(t, a, b) => srtCut(t, a, b),
+  mp4:async (b64, a, b, meta) => {
+    const raw = atob(b64), src = new Uint8Array(raw.length); for(let i=0;i<raw.length;i++) src[i] = raw.charCodeAt(i);
+    const file = new File([src], "essai.mp4"), h = await mp4Head(file), k = mp4Cut(h.ftyp, h.moov, a, b, meta);
+    const out = new Uint8Array(await cutBlob(file, k).arrayBuffer()); let str = "";
+    for(let i=0;i<out.length;i+=32768) str += String.fromCharCode.apply(null, out.subarray(i, i + 32768));
+    return {b64:btoa(str), debut:k.debut, fin:k.fin, taille:k.taille, pistes:k.pistes};
+  },
+  etat:() => ({fenetre:cutWindow(), dossier:cutFolder(cutWindow()), total:CUT.plan ? cutTotal(cutSel()) : null,
+    fichiers:cutSel().map(x => ({nom:x.f.c.name, sortie:x.r.out, debut:x.r.debut, fin:x.r.fin, taille:x.r.size, srt:x.r.srt ? {sortie:x.r.srt.out, taille:x.r.srt.size} : null}))})};
 /* étape Réseaux : base de temps, séquence choisie, geste en cours et éléments du montage */
 window.ESAM_TEST.reel = () => ({mode:REEL.mode, sel:REEL.sel, t:REEL.t, o:REEL.o, lecture:REEL.playing, geste:!!REEL.drag, items:JSON.parse(JSON.stringify(reelData().items))});
 if(window.claude && typeof window.claude.use === "function"){

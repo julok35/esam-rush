@@ -53,7 +53,8 @@ Le CSS vient en premier (variables de la charte dans `:root`, mode sombre par `p
 | photo | Capture pleine résolution | `captureAt`, `captureLocal`, `decodeFrameAt` |
 | retouches | Flous suivis, flèches et cercles, vitesses, couleurs d'un passage (`m.fx`) : dessin, découpe par vitesse, couleurs de l'image source, description pour le PC | `fxGet`, `fxMake`, `fxApply`, `fxSplit`, `fxVitAt`, `fxVitSet`, `fxPayload`, `fxSprite`, `drawFxShape`, `fxColor`, `fxColParams`, `fxColSet`, `fxColLevels` |
 | compilation | Plan de la vidéo compilée ou des extraits bruts (`cmpHab`) et rendu navigateur | `buildPlan`, `planFor`, `effCam`, `runCompile`, `drawCard`, `drawFrame` |
-| dialogue de calcul | Vues Setup / Run / Done du `<dialog id="cmp">`, partagées par la compilation et le réel | `jobRun`, `jobProgress`, `jobDone`, `jobError`, `jobCancel` |
+| découpe des rushs bruts | Export discret (dernière ligne du menu Exporter, `#xCut`, vue Cut du dialogue de calcul) : les rushs d'origine autour d'un instant (`cutWindow` : tête de lecture ou marqueur, minutes avant et après), sur toutes les pistes (`cutFiles`) et leur télémétrie `.SRT` (`SRTS`, `srtAdd`), sans réencodage. Tailles exactes avant l'écriture (`cutRefresh`, anti-rebond de 350 ms, puis `BACKEND.cutPlan`). `mp4Cut` réécrit l'index d'un MP4 ou d'un MOV (boîtes `moov`) et rend les tranches du fichier source à recopier ; `cutBlob` en fait un Blob sans rien charger en mémoire | `cutShow`, `cutRefresh`, `cutRender`, `mp4Head`, `mp4Cut`, `cutBlob`, `srtCut`, `cutName`, `cutFolder` |
+| dialogue de calcul | Vues Setup / Cut / Run / Done du `<dialog id="cmp">`, partagées par la compilation, la découpe des rushs et le réel | `jobRun`, `jobProgress`, `jobDone`, `jobError`, `jobCancel` |
 | mode PC | Appels HTTP, liste des interventions (filtre au-delà de 8 dossiers), ouverture d'une intervention, suivi d'un calcul | `api`, `srvInit`, `refreshList`, `renderIvList`, `openRemote`, `loadSheets`, `runRemote`, `pollJob` |
 | accueil et aide | Rappel du travail gardé dans le navigateur (mode navigateur) ; aide par onglet (`<dialog id="help">`, bouton Aide ou badge de version) | `renderResume`, `openHelp` |
 | moteur de calcul | `LOCAL` et `PC`, même interface ; `BACKEND` pointe sur l'un des deux | `BACKEND.saveState`, `.capture`, `.compile`, `.outSize`, `.reel`, `.compileFailed`, `.reset` |
@@ -178,6 +179,7 @@ Les places par défaut (`rBoxDef`) sont celles du gabarit du format quand il exi
 | localStorage `esam-tl-echelle` | `reelle` : timeline à l'échelle réelle ; absent : temps morts repliés | au toucher de « Replier les temps morts » |
 | localStorage `esam-gabarit` | gabarit du réel par format (places, tailles, couleurs du titre, du logo, des textes) | « Enregistrer comme gabarit » |
 | localStorage `esam-grille` | grille de l'image du réel affichée (`1`) ou non | bouton « Grille » |
+| localStorage `esam-decoupe` | découpe des rushs bruts : `{avant, apres, meta}` (minutes avant et après, métadonnées gardées) | à chaque réglage de la vue de découpe |
 | `.derushage/etat.json` (mode PC) | `{markers, meta, offsets}` | `persist()`, 0,7 s après la dernière modification |
 | `.derushage/etat-compil.json` (mode PC) | la même chose pour une vidéo compilée rouverte comme source (`SRVS = "compil"`), sans fiche | idem |
 | `ESAM_Derushage_<date>_<mission>.md` | fiche lisible + bloc `<!-- derushage-data {...} -->` | 1,5 s après la dernière modification (PC ou dossier ouvert) |
@@ -196,6 +198,9 @@ Reprendre une fiche remplace les marqueurs (pas de fusion) ; l'opération est an
 | `compile()` | `runCompile` : WebCodecs + mp4-muxer ; retouches dessinées par `fxApply`, un fichier ou un par passage | `runRemote` : cartons rendus en PNG, retouches décrites par `fxPayload`, `POST api/video`, `pollJob` |
 | `outSize(items)` | `outDims` : taille des rushs (recadrée en 9:16 en vertical) | 1920 x 1080 ou 1080 x 1920 : taille des cartons envoyés au PC (aussi celle des miniatures de carton) |
 | `reel(story)` | `runReelLocal` : `rRender` par morceaux de story | `runReelRemote` : calques PNG, `POST api/reel`, `pollJob` |
+| `cutPlan(sel, w, meta)` | `cutPlanLocal` : `mp4Head` puis `mp4Cut` sur chaque fichier choisi, `srtCut` sur sa télémétrie ; rien n'est écrit | `cutPlanRemote` : `POST api/decoupe` avec `essai: true` (tailles et place libre du disque) |
+| `cut(plan, w)` | `cutRunLocal` : écrit par tranches de 16 Mo dans le sous-dossier du dossier ouvert (`cutWrite`), sinon propose les fichiers au téléchargement (`cutSaveAll`) | `cutRunRemote` : `POST api/decoupe`, `pollJob` |
+| `cutWhere()` | phrase de la note : sous-dossier du dossier ouvert, ou téléchargement | sous-dossier du dossier de l'intervention |
 | `busy(on)` | pendant un calcul : avertissement `beforeunload` et écran maintenu allumé (`navigator.wakeLock`), relâchés à la fin, à l'annulation ou en erreur | rien (le calcul continue sur le PC) |
 | `compileFailed(msg)` | erreur dans le dialogue | retour à la vue Setup et toast |
 | `reset()` | rien | retour à la liste des interventions |
@@ -223,6 +228,7 @@ Toutes les réponses sont en JSON sauf les fichiers. Une erreur de validation re
 | `POST /api/proxies` | `{d, src}` | le calcul créé ou déjà en cours (un par source) |
 | `POST /api/video` | `{d, format: "h"|"v", nom, titre, auteur, habillage, separes, logo, ouverture: {image, duree}, sprites: {id: image}, passages: [{image, duree, titre, nom_passage, commentaire, morceaux: [morceau]}]}` (images en data URL PNG). `habillage: false` : ni ouverture, ni cartons, ni logo ; `separes` : un fichier par passage | le calcul créé |
 | `POST /api/reel` | `{d, mode: "reel"|"story", format: "reel"|"li"|"carre", largeur, hauteur, nom, titre_video, segments: [...], sprites, calques: [{image, debut, fin, fi, fo}], fin: {image, duree} ou null, musique: {fichier, debut} ou null, story_max}` ; un segment est `{type: "photo", image, duree, zoom, nom}` ou `{type: "video", nom, morceaux: [morceau]}`, où un morceau porte en plus `cles: [{t, x, y, z}]` (cadrage au format, voir 3.4 ; `{t, x}` seuls acceptés : y 0,5, z 1 ; story seulement en 9:16) | le calcul créé |
+| `POST /api/decoupe` | `{d, nom, meta, fichiers: [{fichier, debut, fin}], essai}` : rushs bruts découpés sans réencodage (`debut` et `fin` en secondes du fichier, `nom` : sous-dossier `ESAM_Rushs_...`, `meta: false` retire les métadonnées) | avec `essai: true`, rien n'est écrit : `{fichiers: [{fichier, sortie, debut, fin, taille, srt: {sortie, taille}} ou {fichier, erreur}], sous_dossier, libre}` (`debut` : image clé réellement retenue) ; sinon le calcul créé, dont le résultat est `{decoupe: true, sous_dossier, fichiers: [{nom, taille}], taille, meta}` |
 | `POST /api/annuler` | `{id}` | `{ok}` |
 | `POST /api/etat` | `{d, src, etat}` | `{ok}` |
 | `POST /api/fiche` | `{d, nom, md}`, `nom` en `.md` ; pour une fiche (`ESAM_Derushage_...`), supprime les autres `ESAM_Derushage_*.md` du dossier ; sert aussi à la liste des plans (`ESAM_Plans_...`) | `{ok, fichier}` |
@@ -243,7 +249,7 @@ Un morceau est un extrait d'un fichier à vitesse constante, avec les retouches 
 Un calcul (`travaux.json`, 30 derniers conservés) :
 
 ```json
-{"id": "18c3f2a9b1e", "type": "proxies|video|reel", "dossier": "...", "etat": "attente|en_cours|termine|erreur|annule|interrompu",
+{"id": "18c3f2a9b1e", "type": "proxies|video|reel|decoupe", "dossier": "...", "etat": "attente|en_cours|termine|erreur|annule|interrompu",
  "avance": 0.42, "libelle": "Extrait 3 sur 8 : DJI_...MP4", "erreur": null, "resultat": {...}, "debut": 1760000000.0}
 ```
 
@@ -267,12 +273,13 @@ Dans le dossier de l'intervention (voir aussi le tableau de `LISEZMOI.md`) :
 | `ESAM_Extraits_<date>_<mission>[_vertical].mp4`, ou `..._<NN>_<passage>.mp4` par passage | `do_video` sans habillage |
 | `.derushage/etat-compil.json`, proxies de la vidéo compilée | source « compil » (`api/etat`, `do_proxies`) |
 | `ESAM_Reel_<date>_<mission>.mp4`, `ESAM_Story_<date>_<mission>[_NsurM].mp4`, `ESAM_LinkedIn_<date>_<mission>[_carre].mp4` | `do_reel` |
+| `ESAM_Rushs_<date>_<mission>_<HHMMSS>-<HHMMSS>/` : un fichier par rush découpé (nom donné par `cut_name`) et sa télémétrie `.SRT` | `do_decoupe` (ou `cutRunLocal` dans le dossier ouvert) ; écrit sous un nom `.partiel` puis renommé ; ce sous-dossier n'est jamais relu comme source (`skipDir`) |
 
 Le nom de base est construit par `outName()` côté appli (`ESAM_<préfixe>_<date du vol>[_<slug de la mission>]`) et nettoyé par `server.py` (caractères interdits sous Windows).
 
 ## 7. Ce qui existe en double, à dessein
 
-Deux moteurs de rendu imposent quelques calculs en miroir. Chaque paire porte un commentaire qui nomme son jumeau ; `tests/test_unitaire.py` vérifie que les découpes de story, le lissage des points, le cadre et les couleurs (paramètres identiques, pixels du canevas et de ffmpeg à 3 niveaux près) coïncident.
+Deux moteurs de rendu imposent quelques calculs en miroir. Chaque paire porte un commentaire qui nomme son jumeau ; `tests/test_unitaire.py` vérifie que les découpes de story, le lissage des points, le cadre et les couleurs (paramètres identiques, pixels du canevas et de ffmpeg à 3 niveaux près) coïncident, et que la découpe des rushs bruts donne les mêmes fichiers à l'octet près.
 
 | Appli (`index.html`) | PC (`server.py`) | Objet |
 |---|---|---|
@@ -291,6 +298,9 @@ Deux moteurs de rendu imposent quelques calculs en miroir. Chaque paire porte un
 | `RFMTS` | `REEL_FMTS` | tailles des formats du réel et de la vidéo LinkedIn |
 | `buildSrt` | bloc SRT de `do_video` | commentaires internes en sous-titres |
 | `outName` | nettoyage des noms dans `do_video`, `do_reel` | noms des fichiers produits |
+| `mp4Kids`, `mp4Track`, `mp4Cut` | `mp4_kids`, `mp4_track`, `mp4_cut` | découpe d'un MP4 ou d'un MOV sans réencodage : échantillons gardés à partir de l'image clé qui précède, index réécrit (tables `st*`, `co64`, liste de montage, durées), métadonnées gardées ou retirées ; même en-tête et mêmes tranches à l'octet près |
+| `srtCut`, `SRT_T` | `srt_cut`, `SRT_T` | télémétrie `.SRT` de la période, renumérotée, temps ramenés au début de la coupe |
+| `cutName`, `DJI_NOM` | `cut_name`, `DJI_NOM` | nom d'un rush découpé (heure du nom DJI avancée, sinon suffixe `_extrait_HHMMSS`) |
 
 ## 8. Conventions du projet
 
@@ -309,11 +319,12 @@ Deux moteurs de rendu imposent quelques calculs en miroir. Chaque paire porte un
 
 | Commande | Ce qu'elle fait | Durée |
 |---|---|---|
-| `python tests/test_unitaire.py` | fonctions pures de `server.py` et miroirs `storyCuts` / `story_cuts`, `rKeyAt` / `key_expr` / `key_at`, `rCrop` / `crop_box` (portrait, zoom, image entière), filtres de `frame_chain` lancés dans ffmpeg, `fxColParams` / `color_params` et pixels de `fxColor` contre ffmpeg, reprise d'une fiche ancienne avec section RETEX (Playwright sur `index.html` en `file://`) | 15 s |
+| `python tests/test_unitaire.py` | fonctions pures de `server.py` et miroirs `storyCuts` / `story_cuts`, `rKeyAt` / `key_expr` / `key_at`, `rCrop` / `crop_box` (portrait, zoom, image entière), filtres de `frame_chain` lancés dans ffmpeg, `fxColParams` / `color_params` et pixels de `fxColor` contre ffmpeg, reprise d'une fiche ancienne avec section RETEX, découpe des rushs bruts (paquets identiques à la source, métadonnées gardées ou retirées, MP4 fragmenté refusé) et miroirs `mp4Cut` / `mp4_cut`, `srtCut` / `srt_cut`, `cutName` / `cut_name` à l'octet près (Playwright sur `index.html` en `file://`) | 20 s |
 | `python tests/test_fumee.py` | faux rushs, serveur sur le port 8799, appli dans Chromium, préparation des proxies, ouverture, timeline compacte (coupure entre les deux vols, `tlX` / `tlT` réciproques, bascule vers l'échelle réelle) | 1 min |
 | `python tests/test_reel.py` | étape Réseaux (`#reel`) de bout en bout en mode PC : volets Séquences et Montage (sections repliées, une seule ouverte ; accéléré, couleurs, flèche allongée), cadrage sur l'image du rendu et suivi du doigt pendant la lecture du réel, carton de fin, réel, story puis vidéo LinkedIn 4:5, plan sur la vidéo de téléphone en portrait, cadre zoomé et remonté, plan dupliqué, contrôle des fichiers (1080 x 1920 ou 1080 x 1350, son, 60 s au plus) | 6 à 10 min sans NVIDIA |
 | `python tests/test_montage.py` | retouches et extraits : « ce qu'on voit » écrit dans le bandeau pendant la lecture (aucun raccourci déclenché), suivi automatique mesuré sur un motif mobile et extraits calculés dans le navigateur, couleurs (luminance de sortie mesurée) ; en mode PC, flou suivi, formes, vitesses, couleurs (« Appliquer à tous les passages » annulé, luminance mesurée), miniatures des cartes (carton et plan dessinés), bande des durées, liste des plans par le menu Exporter (sans commentaire interne, enregistrée à côté de la fiche), vidéo compilée lancée du menu Exporter, extraits en un fichier par passage, reprise de la vidéo compilée comme source (durées contrôlées) | 3 min |
-| `python tests/fabriquer_rushs.py DOSSIER [--vp9] [--espaces]` | faux rushs seuls ; `--vp9` pour le Chromium de Playwright, qui ne décode pas le H.264 (réglage `_test_vp9` du serveur) ; `--espaces` ajoute une intervention sans drone (vidéos de deux téléphones espacées de 20 à 60 min) et un vol DJI continu en plusieurs fichiers, pour la timeline compacte | |
+| `python tests/test_decoupe.py` | rushs bruts découpés de bout en bout : en mode PC (ligne discrète du menu Exporter, tailles par piste et total égaux aux fichiers écrits, paquets identiques à la source, nom DJI avancé, `.SRT` recalé, sans métadonnées, piste décochée), puis en mode navigateur (mêmes fichiers à l'octet près dans le dossier ouvert, téléchargement sans dossier) | 1 min |
+| `python tests/fabriquer_rushs.py DOSSIER [--vp9] [--espaces]` | faux rushs seuls (avec une télémétrie `.SRT` par vidéo du drone) ; `--vp9` pour le Chromium de Playwright, qui ne décode pas le H.264 (réglage `_test_vp9` du serveur) ; `--espaces` ajoute une intervention sans drone (vidéos de deux téléphones espacées de 20 à 60 min) et un vol DJI continu en plusieurs fichiers, pour la timeline compacte | |
 | `python tests/fabriquer_longue.py DOSSIER` | intervention de 3 h sur 4 caméras, déjà préparée (planches seules), pour mesurer la mémoire | |
 
 Prérequis : ffmpeg, `pip install playwright` et `playwright install chromium`. Les tests créent leur propre `config.json` temporaire (variable `ESAM_CONFIG`) et ne touchent pas au vôtre. L'heure des faux rushs est locale : les tests supposent le fuseau du PC de traitement (Europe/Paris) ; sous un autre fuseau, lancer avec `TZ=Europe/Paris`.
@@ -340,5 +351,6 @@ La mémoire restante est le cache des planches décodées, que le navigateur peu
 - Étape Réseaux : à l'arrêt, l'image montre sans fondu ce qui est affiché à l'instant (`drawLayers(..., nofade)`) ; les fondus ne se voient qu'en lecture. La lecture dans la marge d'une séquence (hors plage retenue) s'arrête à la fin de la séquence, sans passer à la suivante.
 - Réel en mode PC, zoom qui varie pendant un morceau : les formes suivies gardent la taille du début du morceau (dans le navigateur, elles suivent le zoom) ; au-delà d'un rapport de 10 entre le plus grand et le plus petit cadre d'un morceau, `zoompan` est limité à 10.
 - Lecture à x16 limitée par le débit montant de la connexion du PC.
+- Rushs bruts découpés : la coupe part de l'image clé qui précède (pas de coupe à l'image près sans réencodage) ; un MP4 fragmenté (`moof`) est refusé ; l'index (`moov`) est lu en entier en mémoire (512 Mo au plus, quelques Mo en pratique).
 - Idée : télémétrie des `.SRT` du M30T (GPS, altitudes, focale) pour afficher altitude, vitesse et distance, avec incrustation optionnelle.
 - Question ouverte : durée d'affichage des commentaires internes dans le `.srt` (tout le passage ou quelques secondes).

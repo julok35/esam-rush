@@ -1,8 +1,8 @@
 """Tests unitaires : fonctions pures de server.py, et calculs en miroir entre l'appli et le serveur.
 
 Usage : python tests/test_unitaire.py
-Sans dépendance pour la partie serveur ; la comparaison storyCuts (index.html) / story_cuts (server.py)
-demande Playwright (pip install playwright ; playwright install chromium) et est sautée sinon.
+Sans dépendance pour la partie serveur ; les comparaisons entre index.html et server.py (storyCuts / story_cuts,
+mp4Cut / mp4_cut...) demandent Playwright (pip install playwright ; playwright install chromium) et est sautée sinon.
 Le serveur est importé avec une configuration temporaire (variable ESAM_CONFIG) : config.json n'est pas touché.
 """
 import json, os, shutil, struct, subprocess, sys, tempfile
@@ -277,6 +277,93 @@ def test_fiche_ancienne_avec_retex():
         b = p.chromium.launch(); pg = b.new_page()
         pg.goto((RACINE / "index.html").as_uri())
         assert pg.evaluate("t => window.ESAM_TEST.fiche(t)", fiche) == 1
+        b.close()
+
+def rush_essai(nom="DJI_20260912143005_0001_W.MP4", sec=20):
+    """Petit rush H.264 + son, images B, une image clé toutes les 2 s, titre et date : de quoi exercer la découpe."""
+    f = TMP / nom
+    if not f.exists():
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=320x180:rate=30:duration=%d" % sec,
+                        "-f", "lavfi", "-i", "sine=frequency=440:duration=%d" % sec, "-c:v", "libx264", "-preset", "ultrafast", "-bf", "2",
+                        "-g", "60", "-keyint_min", "60", "-sc_threshold", "0", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "64k",
+                        "-metadata", "title=Essai ESAM", "-metadata", "creation_time=2026-09-12T12:30:05Z", str(f)], check=True)
+    return f
+
+def decoupe_py(src, a, b, meta):
+    """Fichier découpé par server.mp4_cut, en mémoire (petits fichiers d'essai seulement)."""
+    c = server.mp4_cut(*server.mp4_head(src), a, b, meta); out = bytearray(c["tete"])
+    with open(src, "rb") as f:
+        for s, e in c["plages"]: f.seek(s); out += f.read(e - s)
+    assert len(out) == c["taille"], "taille annoncée différente de la taille écrite"
+    return bytes(out), c
+
+def sonde(f, *args):
+    return json.loads(subprocess.run(["ffprobe", "-v", "error", *args, "-of", "json", str(f)], capture_output=True, text=True, check=True).stdout)
+
+SRT_ESSAI = "".join("%d\n00:00:%02d,000 --> 00:00:%02d,000\n<font size=\"28\">FrameCnt: %d</font>\n[latitude: 45.1] [longitude: 5.9]\n\n" % (i + 1, i, i + 1, i * 30 + 1)
+                    for i in range(20))
+
+def test_decoupe_serveur():
+    """mp4_cut : paquets recopiés tels quels à partir de l'image clé qui précède, durée, métadonnées gardées ou retirées."""
+    src = rush_essai(); pq = lambda f, st: sonde(f, "-select_streams", st, "-show_entries", "packet=pts_time,flags,data_hash", "-show_data_hash", "md5")["packets"]
+    for a, b, deb in ((7.3, 12.9, 6.0), (0, 5, 0.0), (15.2, 99, 14.0)):
+        for meta in (True, False):
+            data, c = decoupe_py(src, a, b, meta); out = TMP / "coupe.mp4"; out.write_bytes(data)
+            assert abs(c["debut"] - deb) < 0.001 and abs(c["fin"] - min(b, 20)) < 0.05 and c["pistes"] == 2, c["debut"]
+            err = subprocess.run(["ffmpeg", "-v", "error", "-i", str(out), "-f", "null", "-"], capture_output=True, text=True).stderr
+            assert not err, err
+            info = sonde(out, "-show_format", "-show_streams")
+            assert abs(float(info["format"]["duration"]) - (c["fin"] - c["debut"])) < 0.1, info["format"]["duration"]
+            tags = info["format"].get("tags", {})
+            assert (tags.get("title") == "Essai ESAM") == meta and ("creation_time" in tags) == meta, tags
+            if meta:  # la date du fichier avance du début de la coupe
+                assert tags["creation_time"].startswith("2026-09-12T12:30:%02d" % (5 + deb)), tags
+            for st in ("v:0", "a:0"):
+                ps, pc = pq(src, st), pq(out, st); hs = [x["data_hash"] for x in ps]; i = hs.index(pc[0]["data_hash"])
+                assert hs[i:i + len(pc)] == [x["data_hash"] for x in pc], "paquets différents de la source"
+                if st == "v:0": assert "K" in pc[0]["flags"] and abs(float(ps[i]["pts_time"]) - deb) < 0.001 and abs(float(pc[0]["pts_time"])) < 0.001
+    # un MP4 fragmenté (enregistrement d'écran, flux) n'a pas d'index complet : refusé avec un message clair
+    frag = TMP / "frag.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-t", "4", "-c", "copy", "-movflags", "frag_keyframe+empty_moov", str(frag)], check=True)
+    try: server.mp4_head(frag); raise AssertionError("MP4 fragmenté accepté")
+    except ValueError as e: assert "fragment" in str(e), e
+
+def test_decoupe_noms_et_telemetrie():
+    cn = server.cut_name
+    assert cn("DJI_20260912143005_0001_W.MP4", 20.4) == "DJI_20260912143025_0001_W.MP4"
+    assert cn("DJI_20260912235950_0012_T.MP4", 15) == "DJI_20260913000005_0012_T.MP4"       # passage de minuit
+    assert cn("DJI_20260912143005_0001_Z.SRT", 0) == "DJI_20260912143005_0001_Z.SRT"
+    assert cn("PXL_20260912_143040.mp4", 0) == "PXL_20260912_143040.mp4" and cn("PXL_20260912_143040.mp4", 3725.6) == "PXL_20260912_143040_extrait_010206.mp4"
+    assert cn("DJI_20269912143005_0001_W.MP4", 5) == "DJI_20269912143005_0001_W_extrait_000005.MP4"   # date impossible : suffixe
+    out = server.srt_cut(SRT_ESSAI, 6.0, 12.9).strip().split("\n\n")
+    assert len(out) == 7 and out[0].startswith("1\n00:00:00,000 --> 00:00:01,000\n") and "FrameCnt: 181<" in out[0], out[0]
+    assert out[-1].startswith("7\n00:00:06,000 --> 00:00:06,900\n") and "[latitude: 45.1]" in out[-1], out[-1]
+    assert server.srt_cut("\ufeff" + SRT_ESSAI.replace("\n", "\r\n"), 6.0, 12.9) == server.srt_cut(SRT_ESSAI, 6.0, 12.9)
+    assert server.srt_cut(SRT_ESSAI, 30, 40) == "" and server.srt_cut("n'importe quoi", 0, 9) == ""
+
+def test_miroir_decoupe():
+    """mp4Cut, srtCut, cutName (index.html) et mp4_cut, srt_cut, cut_name (server.py) : mêmes fichiers, à l'octet près."""
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        print("  (Playwright absent : miroir de la découpe non vérifié)"); return
+    import base64
+    src = rush_essai(); b64 = base64.b64encode(src.read_bytes()).decode()
+    noms = [("DJI_20260912143005_0001_W.MP4", 20.4), ("DJI_20260912235950_0012_T.MP4", 15), ("DJI_20260912143005_0001_Z.SRT", 0), ("PXL_20260912_143040.mp4", 0),
+            ("PXL_20260912_143040.mp4", 3725.6), ("DJI_20269912143005_0001_W.MP4", 5), ("sans_extension", 7.5), ("DJI_20260229120000_0001_S.MP4", 1)]
+    with sync_playwright() as p:
+        b = p.chromium.launch(); pg = b.new_page()
+        pg.goto((RACINE / "index.html").as_uri())
+        for a, z, meta in ((7.3, 12.9, True), (7.3, 12.9, False), (0, 5, True), (15.2, 99, False), (3.0, 3.5, True), (5.999, 6.001, True)):
+            py, c = decoupe_py(src, a, z, meta)
+            js = pg.evaluate("([x, a, b, m]) => window.ESAM_TEST.cut.mp4(x, a, b, m)", [b64, a, z, meta])
+            assert base64.b64decode(js["b64"]) == py, ("fichiers différents", a, z, meta)
+            assert abs(js["debut"] - c["debut"]) < 1e-9 and abs(js["fin"] - c["fin"]) < 1e-9 and js["taille"] == c["taille"] and js["pistes"] == c["pistes"]
+        for txt in (SRT_ESSAI, "\ufeff" + SRT_ESSAI.replace("\n", "\r\n"), "n'importe quoi", ""):
+            for a, z in ((6.0, 12.9), (0, 5), (4.25, 4.75), (30, 40)):
+                assert pg.evaluate("([t, a, b]) => window.ESAM_TEST.cut.srt(t, a, b)", [txt, a, z]) == server.srt_cut(txt, a, z), (a, z)
+        for nom, deb in noms:
+            assert pg.evaluate("([n, d]) => window.ESAM_TEST.cut.name(n, d)", [nom, deb]) == server.cut_name(nom, deb), (nom, deb)
         b.close()
 
 if __name__ == "__main__":
