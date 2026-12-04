@@ -9,11 +9,11 @@ Dépendances : Python 3.10+ (bibliothèque standard uniquement) et ffmpeg/ffprob
 Écoute uniquement sur 127.0.0.1 : l'accès depuis le téléphone passe par « tailscale serve ».
 """
 import base64, json, math, os, re, shutil, struct, subprocess, tempfile, threading, time, traceback, unicodedata, urllib.parse
-from datetime import datetime
+from datetime import datetime, timedelta
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 
-VERSION = "0.24"
+VERSION = "0.25"
 HERE = Path(__file__).resolve().parent
 CFG_PATH = Path(os.environ.get("ESAM_CONFIG") or HERE / "config.json")  # ESAM_CONFIG : tests
 if not CFG_PATH.exists() and (HERE / "config.exemple.json").exists():
@@ -286,7 +286,7 @@ QCOND = threading.Condition(JLOCK)
 LAST_ACTIVITY = [time.time()]
 
 def new_job(kind, d, payload=None):
-    """Crée un calcul (proxies, video ou reel), le met en file et le persiste ; 30 calculs gardés dans l'historique."""
+    """Crée un calcul (proxies, video, reel ou decoupe), le met en file et le persiste ; 30 calculs gardés dans l'historique."""
     job = {"id": "%x" % int(time.time() * 1000), "type": kind, "dossier": d.name, "etat": "attente",
            "avance": 0.0, "libelle": "En attente", "erreur": None, "resultat": None, "debut": time.time(), "_payload": payload}
     if kind == "proxies": job["source"] = "compil" if (payload or {}).get("src") == "compil" else "rushs"
@@ -334,6 +334,7 @@ def worker():
             if job["type"] == "proxies": do_proxies(job)
             elif job["type"] == "video": do_video(job)
             elif job["type"] == "reel": do_reel(job)
+            elif job["type"] == "decoupe": do_decoupe(job)
             job["etat"], job["avance"] = "termine", 1.0
         except Cancelled:
             job["etat"], job["libelle"] = "annule", "Annulé"
@@ -992,6 +993,411 @@ def photo(d, name, t):
     run([FFMPEG, "-ss", "%.3f" % t, "-i", str(f), "-frames:v", "1", "-q:v", "2", str(out)])
     return out
 
+# ---------------------------------------------------------------- découpe des rushs bruts (sans réencodage)
+# Un MP4 ou un MOV est une suite de boîtes (taille, type, contenu) : « mdat » porte les images, « moov » l'index des
+# pistes (durée, taille et place de chaque échantillon). La découpe recopie tels quels les octets des échantillons de la
+# période et ne réécrit que l'index : aucune image n'est réencodée, et toutes les pistes sont gardées (vidéo, son,
+# données DJI, timecode). Sans les métadonnées : seules les pistes d'image et de son restent, sans date, appareil ni GPS.
+# Miroir de mp4Cut, srtCut et cutName dans index.html : les deux côtés produisent les mêmes octets.
+MP4_MAX_MOOV = 512 << 20
+
+def _u32(b, o): return struct.unpack_from(">I", b, o)[0]
+def _i32(b, o): return struct.unpack_from(">i", b, o)[0]
+def _u64(b, o): return struct.unpack_from(">Q", b, o)[0]
+def _box(t, payload): return struct.pack(">I4s", 8 + len(payload), t) + payload
+def _half(x): return int(math.floor(x + 0.5))
+
+def mp4_kids(b, a, z):
+    """Boîtes rangées entre les positions a et z : (type, début, début du contenu, fin)."""
+    out = []
+    while a + 8 <= z:
+        n = _u32(b, a); t = bytes(b[a + 4:a + 8]); h = 8
+        if n == 1:
+            if a + 16 > z: break
+            n = _u64(b, a + 8); h = 16
+        elif n == 0: n = z - a
+        if n < h or a + n > z: break
+        out.append((t, a, a + h, a + n)); a += n
+    return out
+
+def mp4_head(path):
+    """Boîtes ftyp et moov d'un fichier (octets entiers, en-tête compris), lues sans charger les images."""
+    size = os.path.getsize(path); ftyp = moov = b""; pos = 0
+    with open(path, "rb") as f:
+        while pos + 8 <= size:
+            f.seek(pos); h = f.read(16)
+            if len(h) < 8: break
+            n = _u32(h, 0); t = h[4:8]; hl = 8
+            if n == 1:
+                if len(h) < 16: break
+                n = _u64(h, 8); hl = 16
+            elif n == 0: n = size - pos
+            if n < hl: break
+            if t == b"moof": raise ValueError("MP4 fragmenté")
+            if t in (b"ftyp", b"moov") and pos + n <= size:
+                if n > MP4_MAX_MOOV: raise ValueError("index du fichier trop gros")
+                f.seek(pos); data = f.read(n)
+                if t == b"ftyp": ftyp = ftyp or data
+                else: moov = moov or data
+            pos += n
+    if not moov: raise ValueError("fichier sans index (moov)")
+    return ftyp, moov
+
+def _runs(vals):
+    """Valeurs successives regroupées : [(nombre, valeur)]."""
+    out = []
+    for v in vals:
+        if out and out[-1][1] == v: out[-1][0] += 1
+        else: out.append([1, v])
+    return out
+
+def mp4_track(b, trak):
+    """Tables d'une piste : identifiant, type, échelle de temps, et par échantillon durée, date de décodage, décalage
+    d'affichage, taille, place dans le fichier, image clé."""
+    tr = {"box": trak, "hdlr": b"", "ts": 1, "n": 0, "shift": 0.0, "edts": False}
+    st = {}
+    for t, a, c, z in mp4_kids(b, trak[2], trak[3]):
+        if t == b"edts":
+            tr["edts"] = True
+            for t2, a2, c2, z2 in mp4_kids(b, c, z):
+                if t2 == b"elst": tr["elst"] = (c2, z2)
+        if t != b"mdia": continue
+        for t2, a2, c2, z2 in mp4_kids(b, c, z):
+            if t2 == b"mdhd": tr["ts"] = _u32(b, c2 + (20 if b[c2] == 1 else 12)) or 1
+            elif t2 == b"hdlr": tr["hdlr"] = bytes(b[c2 + 8:c2 + 12])
+            elif t2 == b"minf":
+                for t3, a3, c3, z3 in mp4_kids(b, c2, z2):
+                    if t3 == b"stbl":
+                        for t4, a4, c4, z4 in mp4_kids(b, c3, z3): st.setdefault(t4, (c4, z4))
+    if b"stsz" not in st or b"stts" not in st or b"stsc" not in st or (b"stco" not in st and b"co64" not in st):
+        if b"stz2" in st: raise ValueError("table de tailles compacte (stz2) non prise en charge")
+        return tr
+    c = st[b"stsz"][0]; uni = _u32(b, c + 4); n = _u32(b, c + 8)
+    size = [uni] * n if uni else list(struct.unpack_from(">%dI" % n, b, c + 12))
+    tr["uni"] = uni
+    c = st[b"stts"][0]; dur = []
+    for i in range(_u32(b, c + 4)):
+        k, d = struct.unpack_from(">II", b, c + 8 + i * 8); dur.extend([d] * min(k, n - len(dur)))
+        if len(dur) >= n: break
+    dur.extend([dur[-1] if dur else 0] * (n - len(dur)))
+    cto = None
+    if b"ctts" in st:
+        c = st[b"ctts"][0]; cto = []; tr["ctts"] = bytes(b[c:c + 4])
+        for i in range(_u32(b, c + 4)):
+            k, d = struct.unpack_from(">Ii", b, c + 8 + i * 8); cto.extend([d] * min(k, n - len(cto)))
+            if len(cto) >= n: break
+        cto.extend([0] * (n - len(cto)))
+    for key in (b"stss", b"stps"):
+        if key in st:
+            c = st[key][0]; tr[key] = set(struct.unpack_from(">%dI" % _u32(b, c + 4), b, c + 8))
+    if b"co64" in st: c = st[b"co64"][0]; co = struct.unpack_from(">%dQ" % _u32(b, c + 4), b, c + 8)
+    else: c = st[b"stco"][0]; co = struct.unpack_from(">%dI" % _u32(b, c + 4), b, c + 8)
+    c = st[b"stsc"][0]; ent = [struct.unpack_from(">III", b, c + 8 + i * 12) for i in range(_u32(b, c + 4))]
+    off = [0] * n; sdi = [1] * n; j = e = 0
+    for ci in range(len(co)):
+        if not ent or j >= n: break
+        while e + 1 < len(ent) and ent[e + 1][0] <= ci + 1: e += 1
+        o = co[ci]
+        for _ in range(ent[e][1]):
+            if j >= n: break
+            off[j] = o; sdi[j] = ent[e][2]; o += size[j]; j += 1
+    n = j
+    dts = [0] * n; t = 0
+    for i in range(n): dts[i] = t; t += dur[i]
+    # décalage d'affichage de la piste (liste de montage) : retard initial, puis début pris dans le média
+    if "elst" in tr:
+        c, z = tr["elst"]; v1 = b[c] == 1; delay = 0.0; mt = 0; p = c + 8
+        for i in range(_u32(b, c + 4)):
+            if p + (20 if v1 else 12) > z: break
+            sd, m = (_u64(b, p), struct.unpack_from(">q", b, p + 8)[0]) if v1 else (_u32(b, p), _i32(b, p + 4))
+            p += 20 if v1 else 12
+            if m < 0: delay += sd; continue
+            mt = m; break
+        tr["delay"], tr["mt"] = delay, mt
+    tr.update(n=n, size=size, dur=dur, dts=dts, cto=cto, off=off, sdi=sdi, st=st)
+    return tr
+
+def mp4_cut(ftyp, moov, a, b, meta=True):
+    """Découpe sans réencodage entre a et b (secondes d'affichage). La coupe commence à l'image clé qui précède a.
+    Rend {tete : octets à écrire d'abord (ftyp, moov réécrit, en-tête de mdat), plages : [(début, fin)] des octets du
+    fichier source à recopier ensuite, taille, debut et fin réels en secondes de la source}.
+    meta False : seules les pistes d'image et de son restent, sans date, appareil, GPS ni piste de données.
+    Miroir de mp4Cut dans index.html."""
+    top = mp4_kids(moov, 0, len(moov))
+    if not top or top[0][0] != b"moov": raise ValueError("fichier sans index (moov)")
+    kids = mp4_kids(moov, top[0][2], top[0][3])
+    if any(k[0] == b"mvex" for k in kids): raise ValueError("MP4 fragmenté")
+    mv = next((k for k in kids if k[0] == b"mvhd"), None)
+    if not mv: raise ValueError("fichier sans en-tête de film (mvhd)")
+    mts = _u32(moov, mv[2] + (20 if moov[mv[2]] == 1 else 12)) or 1
+    tracks = [mp4_track(moov, k) for k in kids if k[0] == b"trak"]
+    for tr in tracks:
+        tr["shift"] = tr.get("delay", 0.0) / mts - tr.get("mt", 0) / tr["ts"]
+    ref = None
+    for tr in tracks:
+        if tr["hdlr"] == b"vide" and tr["n"] and (ref is None or tr["n"] > ref["n"]): ref = tr
+    if ref is None: raise ValueError("aucune image dans ce fichier")
+    def pres(tr, j): return (tr["dts"][j] + (tr["cto"][j] if tr["cto"] else 0)) / tr["ts"] + tr["shift"]
+    EPS = 0.0005
+    # piste d'image : de la dernière image clé affichée au plus tard à a, à la dernière image affichée avant b
+    sync = ref.get(b"stss"); i0 = 0; i1 = 0
+    for j in range(ref["n"]):
+        p = pres(ref, j)
+        if p <= a + EPS and (sync is None or j + 1 in sync): i0 = j
+        if p < b - EPS: i1 = j + 1
+    if i1 <= i0: raise ValueError("aucune image sur cette période")
+    P0 = pres(ref, i0)
+    ref["j0"], ref["j1"] = i0, i1
+    whole = i1 >= ref["n"]
+    for tr in tracks:
+        if tr is ref or not tr["n"]: continue
+        if not meta and tr["hdlr"] not in (b"vide", b"soun"): continue
+        sy = tr.get(b"stss"); j0 = None; j1 = 0; k = 0
+        for j in range(tr["n"]):
+            p = tr["dts"][j] / tr["ts"] + tr["shift"]
+            if sy is None or j + 1 in sy: k = j
+            if j0 is None and p + tr["dur"][j] / tr["ts"] > P0 + EPS: j0 = k
+            if p < b - EPS: j1 = j + 1
+        if whole: j1 = tr["n"]
+        if j0 is not None and j1 > j0: tr["j0"], tr["j1"] = j0, j1
+    kept = [tr for tr in tracks if "j0" in tr]
+    drop = len(kept) < len(tracks)
+    # morceaux contigus de chaque piste, puis plages d'octets à recopier, dans l'ordre du fichier
+    spans = []
+    for tr in kept:
+        ch = []; off, size, sdi = tr["off"], tr["size"], tr["sdi"]
+        for j in range(tr["j0"], tr["j1"]):
+            if ch and ch[-1][2] == sdi[j] and ch[-1][3] + ch[-1][4] == off[j]: ch[-1][1] += 1; ch[-1][4] += size[j]
+            else: ch.append([j, 1, sdi[j], off[j], size[j]])
+        tr["ch"] = ch
+        spans.extend((c[3], c[3] + c[4]) for c in ch if c[4] > 0)
+    spans.sort()
+    rs, re_, base = [], [], []; total = 0
+    for s, e in spans:
+        if rs and s <= re_[-1]:
+            if e > re_[-1]: total += e - re_[-1]; re_[-1] = e
+        else: rs.append(s); re_.append(e); base.append(total); total += e - s
+    def moved(o):
+        lo, hi = 0, len(rs) - 1; i = 0
+        while lo <= hi:
+            mid = (lo + hi) // 2
+            if rs[mid] <= o: i = mid; lo = mid + 1
+            else: hi = mid - 1
+        return base[i] + min(o, re_[i]) - rs[i] if rs else 0
+    # durées et liste de montage de chaque piste : l'image clé de départ s'affiche à zéro, les autres pistes restent calées
+    shiftsec = _half(P0)
+    for tr in [ref] + [x for x in kept if x is not ref]:
+        j0, j1, ts = tr["j0"], tr["j1"], tr["ts"]; D0 = tr["dts"][j0]
+        tr["media"] = tr["dts"][j1 - 1] + tr["dur"][j1 - 1] - D0
+        end = 0
+        for j in range(j0, j1):
+            x = tr["dts"][j] - D0 + (tr["cto"][j] if tr["cto"] else 0) + tr["dur"][j]
+            if x > end: end = x
+        mt = max(0, tr["cto"][j0] if tr["cto"] else 0) if tr is ref else _half((P0 - tr["shift"]) * ts - D0)
+        wait = 0
+        if mt < 0: wait = _half(-mt / ts * mts); mt = 0
+        seg = max(0, _half((end - mt) / ts * mts))
+        if tr is not ref: seg = min(seg, max(0, ref["tdur"] - wait))      # une piste ne dure pas plus que l'image
+        tr["edit"] = (wait, seg, mt) if (tr["edts"] or wait or mt) else None
+        tr["tdur"] = wait + seg
+    fin = P0 + (ref["tdur"] / mts)
+    mdur = max(tr["tdur"] for tr in kept)
+    def stamp(buf, n, dur):
+        """Champ version (1 : dates et durée sur 8 octets) : date de création décalée du début de la coupe, ou effacée ; durée."""
+        o = bytearray(buf); w = 8 if o[0] == 1 else 4; f = ">Q" if w == 8 else ">I"
+        for k in range(2):
+            p = 4 + k * w; v = struct.unpack_from(f, o, p)[0]
+            v = 0 if not meta else (v + shiftsec) & ((1 << (8 * w)) - 1) if v and k == 0 else v
+            struct.pack_into(f, o, p, v)
+        struct.pack_into(f, o, 4 + 2 * w + n, min(dur, (1 << (8 * w)) - 1))
+        return bytes(o)
+    def stbl(tr, c, z, start):
+        out = b""; j0, j1 = tr["j0"], tr["j1"]; n = j1 - j0
+        for t, a_, c_, z_ in mp4_kids(moov, c, z):
+            if t in (b"stsd", b"sgpd", b"cslg"): out += moov[a_:z_]
+            elif t == b"stts":
+                r = _runs(tr["dur"][j0:j1]); out += _box(t, struct.pack(">II", 0, len(r)) + b"".join(struct.pack(">II", k, v) for k, v in r))
+            elif t == b"ctts":
+                r = _runs(tr["cto"][j0:j1]); out += _box(t, tr["ctts"] + struct.pack(">I", len(r)) + b"".join(struct.pack(">Ii", k, v) for k, v in r))
+            elif t in (b"stss", b"stps"):
+                r = [j - j0 + 1 for j in range(j0, j1) if j + 1 in tr[t]]; out += _box(t, struct.pack(">II", 0, len(r)) + struct.pack(">%dI" % len(r), *r))
+            elif t == b"stsz":
+                out += _box(t, struct.pack(">III", 0, tr["uni"], n) + (b"" if tr["uni"] else struct.pack(">%dI" % n, *tr["size"][j0:j1])))
+            elif t == b"stsc":
+                r = []
+                for k, ch in enumerate(tr["ch"]):
+                    if not r or r[-1][1] != ch[1] or r[-1][2] != ch[2]: r.append((k + 1, ch[1], ch[2]))
+                out += _box(t, struct.pack(">II", 0, len(r)) + b"".join(struct.pack(">III", *x) for x in r))
+            elif t in (b"stco", b"co64"):
+                r = [start + moved(ch[3]) for ch in tr["ch"]]; out += _box(b"co64", struct.pack(">II", 0, len(r)) + struct.pack(">%dQ" % len(r), *r))
+            elif t == b"sdtp" and z_ - c_ >= 4 + tr["n"]:
+                out += _box(t, moov[c_:c_ + 4] + moov[c_ + 4 + j0:c_ + 4 + j1])
+            elif t == b"sbgp":
+                h = 12 if moov[c_] == 1 else 8; r = []; pos = 0
+                for i in range(_u32(moov, c_ + h)):
+                    k, g = struct.unpack_from(">II", moov, c_ + h + 4 + i * 8)
+                    lo, hi = max(pos, j0), min(pos + k, j1); pos += k
+                    if hi > lo: r.append((hi - lo, g))
+                out += _box(t, moov[c_:c_ + h] + struct.pack(">I", len(r)) + b"".join(struct.pack(">II", *x) for x in r))
+        return out
+    def nest(tr, c, z, path, start):
+        """Réécrit le contenu d'une boîte de la piste ; path : mdia, minf."""
+        out = b""
+        for t, a_, c_, z_ in mp4_kids(moov, c, z):
+            if path == b"mdia" and t == b"mdhd": out += _box(t, stamp(moov[c_:z_], 4, tr["media"]))
+            elif path == b"mdia" and t == b"minf": out += _box(t, nest(tr, c_, z_, t, start))
+            elif path == b"minf" and t == b"stbl": out += _box(t, stbl(tr, c_, z_, start))
+            else: out += moov[a_:z_]
+        return out
+    def edts(tr):
+        if not tr["edit"]: return b""
+        wait, seg, mt = tr["edit"]; ent = ([(wait, -1)] if wait else []) + [(seg, mt)]
+        v1 = any(x[0] > 0xFFFFFFFF or x[1] > 0x7FFFFFFF for x in ent)
+        body = struct.pack(">II", (1 << 24) if v1 else 0, len(ent)) + b"".join(struct.pack(">QqI" if v1 else ">IiI", x[0], x[1], 0x10000) for x in ent)
+        return _box(b"edts", _box(b"elst", body))
+    def trak(tr, start):
+        out = b""; done = False
+        for t, a_, c_, z_ in mp4_kids(moov, tr["box"][2], tr["box"][3]):
+            if t == b"tkhd":
+                out += _box(t, stamp(moov[c_:z_], 8, tr["tdur"]))
+                if not tr["edts"]: out += edts(tr)
+            elif t == b"edts":
+                if not done: out += edts(tr); done = True
+            elif t == b"mdia": out += _box(t, nest(tr, c_, z_, t, start))
+            elif t == b"tref" and (drop or not meta): pass
+            elif t in (b"udta", b"meta", b"uuid") and not meta: pass
+            else: out += moov[a_:z_]
+        return out
+    def build(start):
+        out = b""
+        for k in kids:
+            t, a_, c_, z_ = k
+            if t == b"mvhd": out += _box(t, stamp(moov[c_:z_], 4, mdur))
+            elif t == b"trak":
+                tr = next(x for x in tracks if x["box"] == k)
+                if "j0" in tr: out += _box(t, trak(tr, start))
+            elif t in (b"udta", b"meta", b"uuid") and not meta: pass
+            else: out += moov[a_:z_]
+        return _box(b"moov", out)
+    start = len(ftyp) + len(build(0)) + 16
+    tete = ftyp + build(start) + struct.pack(">I4sQ", 1, b"mdat", 16 + total)
+    return {"tete": tete, "plages": list(zip(rs, re_)), "taille": len(tete) + total, "debut": P0, "fin": fin, "pistes": len(kept)}
+
+SRT_T = re.compile(r"([0-9]+):([0-9][0-9]):([0-9][0-9])[,.]([0-9][0-9][0-9])[ \t]*-->[ \t]*([0-9]+):([0-9][0-9]):([0-9][0-9])[,.]([0-9][0-9][0-9])")
+
+def srt_cut(txt, a, b):
+    """Sous-titres (télémétrie DJI .SRT) de la période a à b, en secondes : blocs gardés, renumérotés, temps ramenés au
+    début de la coupe ; le texte de chaque bloc est gardé tel quel. Miroir de srtCut dans index.html."""
+    a_ms, b_ms = _half(a * 1000), _half(b * 1000)
+    def st(x): return "%02d:%02d:%02d,%03d" % (x // 3600000, x % 3600000 // 60000, x % 60000 // 1000, x % 1000)
+    out = []; n = 0
+    txt = txt.replace("\r\n", "\n").replace("\r", "\n")
+    if txt.startswith("﻿"): txt = txt[1:]
+    for bloc in re.split(r"\n[ \t]*\n", txt):
+        lines = bloc.strip("\n").split("\n")
+        k = 0 if "-->" in lines[0] else 1 if len(lines) > 1 and "-->" in lines[1] else -1
+        m = SRT_T.search(lines[k]) if k >= 0 else None
+        if not m: continue
+        g = [int(x) for x in m.groups()]
+        s = ((g[0] * 60 + g[1]) * 60 + g[2]) * 1000 + g[3]; e = ((g[4] * 60 + g[5]) * 60 + g[6]) * 1000 + g[7]
+        if e <= a_ms or s >= b_ms: continue
+        n += 1
+        out.append("%d\n%s --> %s\n%s\n\n" % (n, st(max(0, s - a_ms)), st(min(e, b_ms) - a_ms), "\n".join(lines[k + 1:])))
+    return "".join(out)
+
+DJI_NOM = re.compile(r"^(.*?DJI_)([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})(_[0-9]{3,4}_[A-Za-z].*)$", re.S)
+
+def cut_name(name, debut):
+    """Nom d'un rush découpé à partir de debut secondes. Nom DJI : l'heure du nom avance d'autant, pour que le fichier
+    reste calé sur l'heure réelle quand il est rouvert ; autre nom : suffixe _extrait_HHMMSS (place dans le fichier
+    d'origine). Miroir de cutName dans index.html."""
+    sec = max(0, _half(debut)); m = DJI_NOM.match(name)
+    if m:
+        try: t = datetime(*[int(x) for x in m.groups()[1:7]]) + timedelta(seconds=sec)
+        except (ValueError, OverflowError): t = None
+        if t: return m.group(1) + t.strftime("%Y%m%d%H%M%S") + m.group(8)
+    if not sec: return name
+    i = name.rfind("."); stem, ext = (name[:i], name[i:]) if i > 0 else (name, "")
+    return "%s_extrait_%02d%02d%02d%s" % (stem, sec // 3600, sec % 3600 // 60, sec % 60, ext)
+
+def cut_plan(d, pl):
+    """Découpe demandée par l'appli, fichier par fichier : nom de sortie, période réelle, taille exacte, télémétrie .SRT
+    du même nom s'il y en a une. Un fichier que l'on ne sait pas découper porte « erreur » et n'arrête pas les autres."""
+    meta = pl.get("meta", True) is not False
+    side = {x.name.lower(): x for x in d.iterdir() if x.is_file() and x.suffix.lower() == ".srt"}
+    out = []
+    for it in pl.get("fichiers") or []:
+        name = clean(str(it.get("fichier") or "")); f = d / name
+        if not f.is_file() or f.parent != d or not is_source(name): raise ValueError("rush introuvable : " + name)
+        a, b = float(it.get("debut") or 0), float(it.get("fin") or 0)
+        e = {"fichier": name}
+        try:
+            c = mp4_cut(*mp4_head(f), a, b, meta)
+        except ValueError as x: e["erreur"] = str(x)
+        except (struct.error, IndexError, OverflowError, MemoryError): e["erreur"] = "index du fichier illisible"
+        else:
+            e.update(sortie=cut_name(name, c["debut"]), debut=round(c["debut"], 3), fin=round(c["fin"], 3), taille=c["taille"], _cut=c, _src=f)
+            s = side.get(Path(name).stem.lower() + ".srt")
+            if s:
+                txt = srt_cut(s.read_bytes().decode("utf-8", errors="replace"), c["debut"], c["fin"]).encode("utf-8")
+                e["srt"] = {"sortie": e["sortie"][:len(e["sortie"]) - len(Path(e["sortie"]).suffix)] + s.suffix, "taille": len(txt), "_txt": txt}
+        out.append(e)
+    return out
+
+def cut_public(plan):
+    """Plan de découpe sans ses données internes, pour la réponse à l'appli."""
+    return [{k: ({k2: v2 for k2, v2 in v.items() if not k2.startswith("_")} if isinstance(v, dict) else v)
+             for k, v in e.items() if not k.startswith("_")} for e in plan]
+
+def cut_folder(pl):
+    """Nom du sous-dossier qui reçoit les rushs découpés (donné par l'appli, nettoyé)."""
+    name = re.sub(r'[\\/:*?"<>|]', "_", clean(pl.get("nom") or "ESAM_Rushs")).strip(" .")
+    if not name.startswith("ESAM_Rushs"): name = "ESAM_Rushs_" + name
+    return name[:120]
+
+def do_decoupe(job):
+    """Calcul « decoupe » : rushs bruts de la période, recopiés sans réencodage dans un sous-dossier de l'intervention,
+    avec leur télémétrie .SRT si elle est demandée."""
+    d = folder(job["dossier"]); pl = job["_payload"]
+    job["libelle"] = "Lecture des rushs"
+    plan = [e for e in cut_plan(d, pl) if "_cut" in e]
+    if not plan: raise ValueError("aucun rush à découper sur cette période")
+    srt = pl.get("srt", True) is not False
+    total = sum(e["taille"] + (e["srt"]["taille"] if srt and e.get("srt") else 0) for e in plan)
+    free = shutil.disk_usage(d).free
+    if free < total + (64 << 20):
+        raise RuntimeError("Espace disque insuffisant dans le dossier de l'intervention : %.1f Go libres, %.1f Go nécessaires" % (free / 2**30, total / 2**30))
+    sub = cut_folder(pl); dest = d / sub; dest.mkdir(exist_ok=True)
+    log("Découpe %s : %d fichiers, %.2f Go, métadonnées : %s" % (sub, len(plan), total / 2**30, "gardées" if pl.get("meta", True) is not False else "retirées"))
+    done = [0]; files = []
+    for k, e in enumerate(plan):
+        job["libelle"] = "Rush %d sur %d : %s" % (k + 1, len(plan), e["sortie"])
+        part = dest / (e["sortie"] + ".partiel")
+        try:
+            with open(e["_src"], "rb") as fi, open(part, "wb") as fo:
+                fo.write(e["_cut"]["tete"]); done[0] += len(e["_cut"]["tete"])
+                for s, z in e["_cut"]["plages"]:
+                    fi.seek(s); left = z - s
+                    while left > 0:
+                        if job.get("cancel"): raise Cancelled()
+                        buf = fi.read(min(8 << 20, left))
+                        if not buf: raise RuntimeError("lecture incomplète de " + e["fichier"])
+                        fo.write(buf); left -= len(buf); done[0] += len(buf)
+                        job["avance"] = 0.99 * done[0] / max(1, total)
+            if part.stat().st_size != e["taille"]: raise RuntimeError("copie incomplète de " + e["fichier"])
+            os.replace(part, dest / e["sortie"])
+        except BaseException:
+            try: part.unlink()
+            except OSError: pass
+            raise
+        files.append({"nom": e["sortie"], "taille": e["taille"]})
+        if srt and e.get("srt"):
+            (dest / e["srt"]["sortie"]).write_bytes(e["srt"]["_txt"]); done[0] += e["srt"]["taille"]
+            files.append({"nom": e["srt"]["sortie"], "taille": e["srt"]["taille"]})
+    job["resultat"] = {"decoupe": True, "sous_dossier": sub, "fichiers": files, "taille": total,
+                       "meta": pl.get("meta", True) is not False}
+    job["libelle"] = "Rushs découpés : %d fichiers" % len(files)
+
 # ---------------------------------------------------------------- veille Windows
 def keep_awake(on):
     """Empêche (ou autorise à nouveau) la mise en veille de Windows pendant un calcul."""
@@ -1106,6 +1512,11 @@ class H(BaseHTTPRequestHandler):
                 return self.send_json(public(j or new_job("proxies", d, {"src": src})))
             if u.path == "/api/video": return self.send_json(public(new_job("video", folder(b.get("d")), b)))
             if u.path == "/api/reel": return self.send_json(public(new_job("reel", folder(b.get("d")), b)))
+            if u.path == "/api/decoupe":      # essai : tailles exactes sans rien écrire ; sinon le calcul est lancé
+                d = folder(b.get("d"))
+                if b.get("essai"):
+                    return self.send_json({"fichiers": cut_public(cut_plan(d, b)), "sous_dossier": cut_folder(b), "libre": shutil.disk_usage(d).free})
+                return self.send_json(public(new_job("decoupe", d, b)))
             if u.path == "/api/annuler":
                 with JLOCK: j = next((x for x in JOBS if x["id"] == b.get("id")), None)
                 if j:
