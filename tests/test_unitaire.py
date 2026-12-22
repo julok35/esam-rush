@@ -29,6 +29,42 @@ def test_folder_refuse_les_chemins():
         except ValueError: continue
         raise AssertionError("accepté : %r" % mauvais)
 
+def test_etat_a_plusieurs():
+    """Deux pages sur la même intervention : aucune n'écrase l'autre sans l'avoir lue ou demandé, et rien n'est perdu."""
+    d = TMP / "rushs" / "2026-09-13 Plusieurs"; d.mkdir(parents=True, exist_ok=True)
+    lu = lambda: json.loads(server.etat_file(d).read_text(encoding="utf-8"))
+    ecrit = lambda page, base, m, **k: server.etat_ecrit(d, dict({"etat": {"markers": m}, "page": page, "base": base}, **k))
+    ecartes = lambda: sorted((d / server.WORK_DIR).glob("etat-ecarte-*.json"))
+    def refuse(fn):
+        try: fn()
+        except server.Conflit: return True
+        return False
+    assert server.etat_lu(d) == (b"", "")
+    r1 = ecrit("A", "", [1])
+    assert server.etat_lu(d)[1] == r1 and lu()["markers"] == [1]
+    r2 = ecrit("B", r1, [1, 2])                                 # B a lu la version de A
+    assert refuse(lambda: ecrit("A", r1, [1, 3])) and lu()["markers"] == [1, 2]
+    assert refuse(lambda: server.etat_verifie(d, {"base": r1, "page": "A"}, *server.etat_lu(d)))      # la fiche non plus
+    r3 = ecrit("B", r1, [1, 2, 4])                              # réponse perdue : B réécrit par-dessus elle-même
+    assert r3 != r2 and lu()["markers"] == [1, 2, 4]
+    assert refuse(lambda: ecrit("A", "?", [9]))                 # état jamais lu
+    ecrit("A", r1, [1, 3], ecarter=True)
+    assert lu()["markers"] == [1, 2, 4] and [json.loads(p.read_text(encoding="utf-8"))["markers"] for p in ecartes()] == [[1, 3]]
+    ecrit("A", r1, [1, 3], remplacer=True)
+    assert lu()["markers"] == [1, 3] and len(ecartes()) == 2     # même seconde : deux fichiers distincts
+    assert refuse(lambda: ecrit("B", r3, [5]))
+    server.etat_ecrit(d, {"etat": {"markers": []}})             # ancienne page, sans révision : acceptée
+    assert lu() == {"markers": []}
+
+def test_presence():
+    d = TMP / "rushs" / "2026-09-13 Plusieurs"; d.mkdir(parents=True, exist_ok=True)
+    p = lambda page, **k: server.presence(d, dict({"page": page}, **k))["autres"]
+    assert (p("A"), p("B"), p("A")) == (0, 1, 1)
+    assert p("C", src="compil") == 0                            # la vidéo compilée est une autre source
+    assert p("B", quitte=True) == 1 and p("A") == 0
+    p("B"); server.PRESENCE[(d.name, "")]["B"] -= server.PRESENCE_S + 1
+    assert p("A") == 0                                          # sans nouvelles : oubliée
+
 def test_crop_box():
     # (largeur, hauteur, course horizontale, course verticale) ; zoom 1 : le plus grand cadre au format dans l'image
     assert server.crop_box(1920, 1080) == (608, 1080, 1312, 0)       # 16:9 : cadre plein hauteur, course horizontale

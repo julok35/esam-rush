@@ -1,6 +1,6 @@
 # Consignes pour Claude Code
 
-Projet : outil de dérushage des vidéos drone de l'ESAM (secours animalier en montagne). Utilisateur principal : Julien, pilote drone bénévole ; destinataires des sorties : l'équipe communication. Toute l'interface, les messages et la documentation sont en français.
+Projet : outil de dérushage des vidéos drone de l'ESAM (secours animalier en montagne). Utilisateur principal : Julien, pilote drone bénévole ; l'équipe communication utilise aussi l'appli et reçoit les sorties. Utilisateurs, priorités et principes : `PRODUCT.md`. Toute l'interface, les messages et la documentation sont en français.
 
 **Lire d'abord `docs/ARCHITECTURE.md`** : vue d'ensemble, carte de `index.html`, modèle de données (`S`, marqueurs, `S.meta.reel`), moteurs `LOCAL` et `PC` (`BACKEND`), API HTTP de `server.py`, fichiers produits, calculs en miroir, conventions et tests. Ce fichier ne répète que les règles à appliquer à chaque changement.
 
@@ -27,6 +27,7 @@ Projet : outil de dérushage des vidéos drone de l'ESAM (secours animalier en m
 - Les retouches d'un passage (`m.fx` : flous, formes, vitesses) valent pour toutes les vidéos tirées du passage : tout rendu passe par `fxApply` (navigateur) ou `fxPayload` (PC), et un changement de vitesse passe par `fxSplit`. Ne pas remettre de flou ou de vitesse propre à une seule sortie.
 - Suivi automatique (`sk*`) : tout passe par la file `skPush` et sa vidéo cachée, jamais par le lecteur affiché. Le cadre qui suit un sujet garde sa trajectoire dans `it.suivi` ; `it.keys` en est déduit (`rSuiviKeys`), ne pas le retoucher directement (passer par `rCamPut`).
 - Un suivi de plusieurs centaines de points donne un filtre ffmpeg plus long que la ligne de commande de Windows : toujours passer par `fc_args` (filtre écrit dans un fichier), et garder `key_expr` en somme à plat (pas de `if` emboîtés).
+- Enregistrement en mode PC : `PC.saveState` prend l'état au moment de la modification (revenir à la liste vide `S` et effaçait les marqueurs) et envoie `base` et `page`. Toute nouvelle écriture de l'état ou de la fiche passe par la même vérification (`etat_verifie`), sinon un appareil écrase l'autre.
 - Un dialogue modal recouvre la page : un message doit passer par `toast()`, qui le range dans le dialogue ouvert (`toastHost`).
 - Une vidéo produite par l'outil rouverte comme source (`PROD_RE`, source « compil » du PC) n'a pas d'heure réelle et ne doit jamais écraser la fiche ni les marqueurs des rushs (`etat-compil.json`, pas de fiche).
 - Rushs bruts découpés (dernière ligne du menu Exporter, à garder discrète) : `mp4Cut` et `mp4_cut` donnent le même fichier à l'octet près ; toute retouche se fait des deux côtés et se vérifie par `test_unitaire.py`. Jamais de réencodage ni de lecture du fichier entier en mémoire (tranches du fichier source).
