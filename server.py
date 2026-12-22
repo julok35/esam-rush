@@ -13,7 +13,7 @@ from datetime import datetime, timedelta
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 
-VERSION = "0.27"
+VERSION = "0.28"
 HERE = Path(__file__).resolve().parent
 CFG_PATH = Path(os.environ.get("ESAM_CONFIG") or HERE / "config.json")  # ESAM_CONFIG : tests
 if not CFG_PATH.exists() and (HERE / "config.exemple.json").exists():
@@ -27,6 +27,10 @@ IDLE_MODE = CFG.get("mode_inactivite", "veille")      # veille | arret | aucun
 PROXY_H = int(CFG.get("proxy_hauteur", 540))
 THUMB_EVERY = float(CFG.get("vignette_toutes_secondes", 3))
 FINAL_CODEC = CFG.get("codec_video_finale", "h264")    # h264 | h265
+# Des petits blocs noirs, alignés sur la grille de compression, ont été vus sur une vidéo publiée (absents du rush) : les vidéos
+# courtes, destinées à la publication, passent donc par le processeur. La vidéo compilée, longue, garde la carte par défaut.
+GPU_COMPIL = CFG.get("carte_graphique_compilation", True) is not False
+GPU_REEL = CFG.get("carte_graphique_reseaux", False) is True
 WORK_ROOT = Path(CFG.get("dossier_travail") or tempfile.gettempdir())
 JOBS_FILE = HERE / "travaux.json"
 VIDEO_EXT = {".mp4", ".mov", ".m4v"}
@@ -124,14 +128,16 @@ def detect_encoders():
     ENC["proxy"] = (["-c:v", "h264_nvenc", "-preset", "p4", "-rc", "vbr", "-cq", "28"] if nv264
                     else ["-c:v", "libx264", "-preset", "veryfast", "-crf", "28"])
     if CFG.get("_test_vp9"): ENC["proxy"] = ["-c:v", "libvpx-vp9", "-deadline", "realtime", "-cpu-used", "8", "-b:v", "600k"]  # tests internes
-    if FINAL_CODEC == "h265":
-        ENC["final"] = (["-c:v", "hevc_nvenc", "-preset", "p6", "-rc", "vbr", "-cq", "22", "-tag:v", "hvc1"] if nv265
-                        else ["-c:v", "libx265", "-preset", "medium", "-crf", "22", "-tag:v", "hvc1"])
-    else:
-        ENC["final"] = (["-c:v", "h264_nvenc", "-preset", "p6", "-rc", "vbr", "-cq", "20"] if nv264
-                        else ["-c:v", "libx264", "-preset", "medium", "-crf", "19"])
+    def final(gpu):
+        if FINAL_CODEC == "h265":
+            return (["-c:v", "hevc_nvenc", "-preset", "p6", "-rc", "vbr", "-cq", "22", "-tag:v", "hvc1"] if gpu and nv265
+                    else ["-c:v", "libx265", "-preset", "medium", "-crf", "22", "-tag:v", "hvc1"])
+        return (["-c:v", "h264_nvenc", "-preset", "p6", "-rc", "vbr", "-cq", "20"] if gpu and nv264
+                else ["-c:v", "libx264", "-preset", "medium", "-crf", "19"])
+    ENC["final"], ENC["reel"] = final(GPU_COMPIL), final(GPU_REEL)
     ENC["gpu"] = nv264
-    log("Encodage :", "carte NVIDIA (NVENC)" if nv264 else "processeur (logiciel)")
+    qui = lambda e: "carte NVIDIA" if "nvenc" in e[1] else "processeur"
+    log("Encodage : copies légères par %s, vidéo compilée par %s, réseaux par %s" % (qui(ENC["proxy"]), qui(ENC["final"]), qui(ENC["reel"])))
 
 FC_OPT = [None]
 def detect_filter_file():
@@ -986,7 +992,7 @@ def do_reel(job):
                     nextra = len(bargs) // 4 + len(sargs) // 2
                 oargs, ofc = over(at, dur, 1 + nextra)
                 cmd += oargs + fc_args(work, k, fc + ofc) + ["-map", "[v]", "-t", "%.3f" % dur]
-            cmd += ENC["final"] + ["-g", "60", "-an", "-r", "30", str(out)]
+            cmd += ENC["reel"] + ["-g", "60", "-an", "-r", "30", str(out)]
             base = acc
             run(cmd, dur, lambda x: job.__setitem__("avance", 0.9 * (base + x * dur) / total), job)
             if not out.exists() or out.stat().st_size < 1000:

@@ -25,7 +25,7 @@ Mode navigateur (GitHub Pages ou fichier ouvert directement)
 Mode PC (PC Windows qui synchronise le Drive ESAM)
   téléphone ──Tailscale (HTTPS)──► server.py (127.0.0.1:8765) ──► Drive : rushs, proxies, fiche, vidéos
                                       │
-                                      └─ ffmpeg (NVENC si disponible) : proxies 540p, planches, vidéo, réel
+                                      └─ ffmpeg : proxies 540p, planches, vidéo (NVENC si disponible), réel (processeur)
 ```
 
 Le même `index.html` sert les deux modes. Ce qui diffère est isolé dans un objet `BACKEND` (section 4).

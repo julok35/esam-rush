@@ -7,5 +7,7 @@
   "proxy_hauteur": 540,
   "vignette_toutes_secondes": 3,
   "codec_video_finale": "h264",
+  "carte_graphique_compilation": true,
+  "carte_graphique_reseaux": false,
   "dossier_travail": ""
 }

@@ -1,7 +1,7 @@
 ---
 titre: Dérushage drone ESAM - installation sur le PC de traitement
 statut: brouillon
-version: 0.27
+version: 0.28
 date_maj: 2026-12-22
 ---
 
@@ -47,6 +47,8 @@ Réglages disponibles :
 | `proxy_hauteur` | `540` | Hauteur des proxies en pixels |
 | `vignette_toutes_secondes` | `3` | Intervalle entre deux vignettes |
 | `codec_video_finale` | `h264` | `h265` pour un fichier environ deux fois plus léger |
+| `carte_graphique_compilation` | `true` | `false` pour encoder la vidéo compilée et les extraits par le processeur : plus lent, à essayer si des petits blocs noirs apparaissent dans la vidéo |
+| `carte_graphique_reseaux` | `false` | `true` pour encoder les réels, stories et vidéos LinkedIn par la carte NVIDIA : plus rapide |
 | `dossier_travail` | vide (dossier temporaire Windows) | Disque local où la vidéo est montée avant sa copie dans le Drive ; prévoir plusieurs Go libres |
 
 ## 3. Installation
@@ -249,6 +251,7 @@ Le bandeau indique toujours la caméra réellement compilée (« compilée en zo
 
 | Version | Date | Changement |
 |---|---|---|
+| 0.28 | 2026-12-22 | Réels, stories et vidéos LinkedIn encodés par le processeur du PC plutôt que par la carte graphique, pour éviter les petits blocs noirs vus sur une vidéo publiée ; le calcul est plus long. Réglage `carte_graphique_compilation` pour faire de même avec la vidéo compilée. |
 | 0.27 | 2026-12-22 | Mode PC à plusieurs : l'appli prévient quand l'intervention est ouverte ou vient d'être modifiée sur un autre appareil, n'écrase plus le travail de l'autre et laisse choisir la version à garder. Corrigé : revenir à la liste dans la seconde qui suivait une modification pouvait effacer les marqueurs de l'intervention. |
 | 0.26 | 2026-12-22 | Suivi automatique : une flèche, un cercle ou un flou posé d'un toucher sur un sujet le suit tout seul ; le cadre du réel aussi (« Suivre un sujet », ou deux touchers sur l'animal). Réseaux refait en un seul écran : l'image toujours visible, six outils au lieu de deux volets et de sections repliées, Début et Fin sous l'image, ordre des séquences à la poignée, flous et flèches directement sur l'image. |
 | 0.25 | 2026-12-04 | Rushs bruts découpés (dernière ligne du menu Exporter, fonction discrète) : les rushs d'origine autour d'un instant (tête de lecture ou marqueur), avec tant de minutes avant et après, sur toutes les pistes à la fois (écran, grand angle, zoom, thermique, téléphones) et leur télémétrie .SRT. La taille exacte de chaque piste et le total sont affichés avant de lancer ; chaque piste peut être décochée. Aucun réencodage (image et son recopiés tels quels, en quelques secondes) ; métadonnées d'origine gardées ou retirées au choix. Les fichiers vont dans un sous-dossier `ESAM_Rushs_...` de l'intervention (ou sont téléchargés sur téléphone). |
