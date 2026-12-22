@@ -29,6 +29,19 @@ def test_folder_refuse_les_chemins():
         except ValueError: continue
         raise AssertionError("accepté : %r" % mauvais)
 
+def test_choix_encodeur():
+    """Avec une carte NVIDIA : réseaux par le processeur, vidéo compilée par la carte, sauf réglage contraire ; sans carte : processeur."""
+    vrai, garde = server.subprocess.run, (dict(server.ENC), server.GPU_COMPIL, server.GPU_REEL)
+    class R: returncode = 0
+    try:
+        for carte in (0, 1):
+            R.returncode = 0 if carte else 1; server.subprocess.run = lambda *a, **k: R
+            for compil, reel in ((True, False), (False, True)):
+                server.GPU_COMPIL, server.GPU_REEL = compil, reel; server.detect_encoders()
+                assert ("nvenc" in server.ENC["final"][1]) == bool(carte and compil) and ("nvenc" in server.ENC["reel"][1]) == bool(carte and reel)
+    finally:
+        server.subprocess.run = vrai; server.ENC.clear(); server.ENC.update(garde[0]); server.GPU_COMPIL, server.GPU_REEL = garde[1:]
+
 def test_etat_a_plusieurs():
     """Deux pages sur la même intervention : aucune n'écrase l'autre sans l'avoir lue ou demandé, et rien n'est perdu."""
     d = TMP / "rushs" / "2026-09-13 Plusieurs"; d.mkdir(parents=True, exist_ok=True)
