@@ -15,6 +15,7 @@ Outil de l'ESAM (Equipe de Secours Animalier en Montagne) pour annoter les rushs
 | `server.py` | Serveur du PC (Python, bibliothèque standard + ffmpeg) |
 | `vendor/` | mp4box, mp4-muxer et polices embarqués (pas d'accès Internet nécessaire) |
 | `docs/ARCHITECTURE.md` | Documentation technique pour développeur : modèle de données, API, conventions, tests |
+| `PRODUCT.md` | Contexte produit : utilisateurs, priorités, principes |
 | `config.exemple.json` | Modèle des réglages du PC |
 | `installer.ps1`, `mettre-a-jour.ps1` | Installation et mise à jour sur Windows |
 | `tests/` | Faux rushs, tests unitaires et tests de bout en bout |

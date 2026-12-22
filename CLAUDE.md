@@ -1,6 +1,6 @@
 # Consignes pour Claude Code
 
-Projet : outil de dérushage des vidéos drone de l'ESAM (secours animalier en montagne). Utilisateur principal : Julien, pilote drone bénévole ; destinataires des sorties : l'équipe communication. Toute l'interface, les messages et la documentation sont en français.
+Projet : outil de dérushage des vidéos drone de l'ESAM (secours animalier en montagne). Utilisateur principal : Julien, pilote drone bénévole ; l'équipe communication utilise aussi l'appli et reçoit les sorties. Utilisateurs, priorités et principes : `PRODUCT.md`. Toute l'interface, les messages et la documentation sont en français.
 
 **Lire d'abord `docs/ARCHITECTURE.md`** : vue d'ensemble, carte de `index.html`, modèle de données (`S`, marqueurs, `S.meta.reel`), moteurs `LOCAL` et `PC` (`BACKEND`), API HTTP de `server.py`, fichiers produits, calculs en miroir, conventions et tests. Ce fichier ne répète que les règles à appliquer à chaque changement.
 
