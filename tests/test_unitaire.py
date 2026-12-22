@@ -138,13 +138,15 @@ def test_miroir_lissage():
         from playwright.sync_api import sync_playwright
     except ImportError:
         print("  (Playwright absent : miroir rKeyAt non vérifié)"); return
-    keys = [{"t": 0.5, "x": 0.2, "y": 0.8}, {"t": 1.2, "x": 0.35, "y": 0.8}, {"t": 3.0, "x": 0.9, "y": 0.1}, {"t": 3.2, "x": 0.85, "y": 0.4}]
-    temps = [-1, 0, 0.5, 0.7, 1.19, 1.2, 2.0, 2.9, 3.1, 3.2, 8]
+    # l : tronçon droit (suivi automatique), sinon départ et arrivée adoucis
+    keys = [{"t": 0.5, "x": 0.2, "y": 0.8}, {"t": 1.2, "x": 0.35, "y": 0.8, "l": 1}, {"t": 3.0, "x": 0.9, "y": 0.1}, {"t": 3.2, "x": 0.85, "y": 0.4, "l": 1}, {"t": 4.0, "x": 0.1, "y": 0.5, "l": 1}]
+    temps = [-1, 0, 0.5, 0.7, 1.19, 1.2, 1.5, 2.0, 2.9, 3.1, 3.2, 3.35, 3.9, 4, 8]
     with sync_playwright() as p:
         b = p.chromium.launch(); pg = b.new_page()
         pg.goto((RACINE / "index.html").as_uri())
         for f in ("x", "y"):
             e = server.key_expr(keys, f)
+            assert abs(ffexpr(e, 1.65) - keys[1][f] - (keys[2][f] - keys[1][f]) / 4) < 0.0006, (f, "tronçon droit")
             for t in temps:
                 js = pg.evaluate("([k, t, f]) => window.ESAM_TEST.keyAt(k, t, f)", [keys, t, f])
                 assert abs(js - ffexpr(e, t)) < 0.0006, (f, t, js, ffexpr(e, t))

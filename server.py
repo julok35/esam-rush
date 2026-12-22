@@ -13,7 +13,7 @@ from datetime import datetime, timedelta
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 
-VERSION = "0.25"
+VERSION = "0.26"
 HERE = Path(__file__).resolve().parent
 CFG_PATH = Path(os.environ.get("ESAM_CONFIG") or HERE / "config.json")  # ESAM_CONFIG : tests
 if not CFG_PATH.exists() and (HERE / "config.exemple.json").exists():
@@ -596,7 +596,8 @@ def crop_box(w, h, rw=9, rh=16, z=1.0):
     return cw, ch, w - cw, h - ch
 
 def key_at(keys, t, f, default=0.5):
-    """Valeur du champ f à l'instant t, lissée en S entre les points (miroir de rKeyAt dans index.html et de key_expr)."""
+    """Valeur du champ f à l'instant t, lissée en S entre les points, en ligne droite après un point marqué « l »
+    (miroir de rKeyAt dans index.html et de key_expr)."""
     ks = sorted(keys or [], key=lambda k: float(k["t"]))
     if not ks: return default
     v = lambda k: float(k.get(f, default))
@@ -604,22 +605,24 @@ def key_at(keys, t, f, default=0.5):
     if t >= float(ks[-1]["t"]): return v(ks[-1])
     for a, b in zip(ks, ks[1:]):
         if t < float(b["t"]):
-            s = (t - float(a["t"])) / max(0.001, float(b["t"]) - float(a["t"])); s = s * s * (3 - 2 * s)
+            s = (t - float(a["t"])) / max(0.001, float(b["t"]) - float(a["t"]))
+            if not a.get("l"): s = s * s * (3 - 2 * s)
             return v(a) + (v(b) - v(a)) * s
     return default
 
 def key_expr(keys, f, default=0.5, var="t", lo=0.0, hi=1.0):
     """Valeur du champ f (entre lo et hi, 0 à 1 par défaut) en fonction de var (secondes depuis le début du morceau), lissée
-    entre les points (expression ffmpeg entre parenthèses ; miroir de rKeyAt dans index.html, même lissage en S).
+    entre les points (expression ffmpeg entre parenthèses ; miroir de rKeyAt dans index.html : même lissage en S, ligne
+    droite après un point marqué « l », posé par le suivi automatique).
     Un point sans ce champ (cadrage d'avant le cadre libre) prend la valeur par défaut.
     Somme à plat, un terme par intervalle : un suivi de plusieurs centaines de points ne s'emboîte pas."""
-    ks = sorted(({"t": float(k["t"]), "v": min(hi, max(lo, float(k.get(f, default))))} for k in (keys or [])), key=lambda k: k["t"])
+    ks = sorted(({"t": float(k["t"]), "v": min(hi, max(lo, float(k.get(f, default)))), "l": bool(k.get("l"))} for k in (keys or [])), key=lambda k: k["t"])
     if not ks: return "(%.4f)" % default
     e = "%.4f" % ks[0]["v"]
     for a, b in zip(ks, ks[1:]):
         if abs(b["v"] - a["v"]) < 0.00005: continue
         sm = "clip((%s-(%.3f))/%.3f,0,1)" % (var, a["t"], max(0.001, b["t"] - a["t"]))
-        e += "+(%.4f)*%s*%s*(3-2*%s)" % (b["v"] - a["v"], sm, sm, sm)
+        e += "+(%.4f)*%s" % (b["v"] - a["v"], sm) + ("" if a["l"] else "*%s*(3-2*%s)" % (sm, sm))
     return "(" + e + ")"
 
 def reel_backdrop(rw, rh):

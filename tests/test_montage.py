@@ -70,21 +70,23 @@ async def navigateur(p, tmp):
         await pg.click("#play")
         await pg.click("#tabSum"); await pg.wait_for_selector("#list .cvp")
         await pg.click("#list [data-fx]"); await pg.wait_for_selector("#fx[open]"); await pg.wait_for_timeout(1200)
-        # flou posé sur le motif, puis suivi automatique jusqu'à la fin du passage
+        # flou visé sur le motif : il le suit tout seul jusqu'à la fin du passage
         await pg.click('#fxPanel [data-fxadd="flou"]'); await pg.wait_for_timeout(300)
         t0 = (await pg.evaluate("window.ESAM_TEST.etat()"))["fx"]["t"]
         box = await pg.locator("#fxCv").bounding_box(); x, y = cible(t0)
         await pg.mouse.click(box["x"] + box["width"] * x, box["y"] + box["height"] * y); await pg.wait_for_timeout(300)
-        await pg.fill("#fxSize", "24"); await pg.dispatch_event("#fxSize", "input")
-        await pg.click("#fxPanel [data-fxtrack]")
+        await curseur(pg, "#fxSize", 24)
         for _ in range(80):
             await pg.wait_for_timeout(500)
             etat = await pg.evaluate("window.ESAM_TEST.etat()")
             if not etat["fx"]["suivi"]: break
         else: raise AssertionError("le suivi ne se termine pas")
         cles = etat["markers"][0]["fx"]["flous"][0]["keys"]
-        ecart = max(math.hypot(k["x"] - cible(k["t"])[0], k["y"] - cible(k["t"])[1]) for k in cles)
-        print("suivi automatique :", len(cles), "points jusqu'à", round(cles[-1]["t"], 1), "s, écart maximal", round(ecart, 4), "|", await pg.inner_text("#toast"))
+        # le point touché est recentré sur ce qui bouge dans le motif (décalage constant, dans le motif) : ensuite, aucune dérive
+        ec = [(k["x"] - cible(k["t"])[0], k["y"] - cible(k["t"])[1]) for k in cles]; mx, my = (sum(e[i] for e in ec) / len(ec) for i in (0, 1))
+        ecart = max(math.hypot(e[0] - mx, e[1] - my) for e in ec)
+        print("recentrage :", round(mx, 4), round(my, 4)); assert abs(mx) < 0.05 and abs(my) < 0.09, (mx, my)
+        print("suivi automatique :", len(cles), "points jusqu'à", round(cles[-1]["t"], 1), "s, écart maximal", round(ecart, 4))
         assert cles[-1]["t"] > 10.5, "le suivi s'est arrêté avant la fin du passage"
         assert ecart < 0.02, "le suivi s'écarte du motif"
         # accéléré x4 à partir du milieu : 10 s de passage deviennent 3 + 7/4 s
@@ -111,6 +113,26 @@ async def navigateur(p, tmp):
         ls, lo = luma(video, 1, 10), luma(out)
         print("luminance moyenne : source", round(ls, 1), "extraits", round(lo, 1))
         assert lo > ls * 1.15, (ls, lo)                                     # luminosité +60 : image nettement plus claire
+        # réel : « Suivre un sujet », un toucher sur le motif, et le cadre 9:16 le garde au centre pendant toute la séquence
+        await pg.click("#cmpClose2"); await pg.click("#tabReel"); await pg.wait_for_timeout(400); await pg.click("#rAdd [data-radd]"); await pg.wait_for_timeout(900)
+        await curseur(pg, "#rSlider", 450)                                 # instant où le motif est dans le cadre vertical
+        await pg.click('#rTools [data-rtool="cadre"]'); await pg.click('#rEdit [data-rcamsuit="aim"]'); await pg.wait_for_timeout(300)
+        async def ecran(r):
+            v = r["vue"]; q = cible(r["t"]); return ((q[0] * v["sw"] - v["ox"]) * v["k"] / v["w"], (q[1] * v["sh"] - v["oy"]) * v["k"] / v["h"])
+        x, y = await ecran(await pg.evaluate("ESAM_TEST.reel()")); box = await pg.locator("#rCv").bounding_box()
+        await pg.mouse.click(box["x"] + box["width"] * x, box["y"] + box["height"] * y)
+        await pg.wait_for_function("!ESAM_TEST.etat().fx.suivi", timeout=60000); await pg.wait_for_timeout(300)
+        it = (await pg.evaluate("ESAM_TEST.reel()"))["items"][0]; f = it["suivi"]
+        assert f["lo"] <= it["a"] + 0.2 and f["hi"] >= it["z"] - 0.2 and len(it["keys"]) > 3, f
+        for p in (300, 450, 600):
+            await curseur(pg, "#rSlider", p); r = await pg.evaluate("ESAM_TEST.reel()"); x, y = await ecran(r)
+            print("cadre suivi à", round(r["t"], 1), "s : motif à", round(x, 2), "de la largeur"); assert abs(x - 0.5) < 0.12, x
+        # la même flèche, d'un toucher : elle suit le motif sans autre geste
+        await pg.click('#rTools [data-rtool="elems"]'); await pg.click('#rEdit [data-radd-el="fleche"]'); await pg.wait_for_timeout(200)
+        box = await pg.locator("#rCv").bounding_box(); await pg.mouse.click(box["x"] + box["width"] * x, box["y"] + box["height"] * y)
+        await pg.wait_for_function("!ESAM_TEST.etat().fx.suivi", timeout=60000)
+        o = (await pg.evaluate("ESAM_TEST.etat()"))["markers"][0]["fx"]["formes"][0]
+        assert o["suit"] and max(abs(k["x"] - cible(k["t"])[0]) for k in o["keys"]) < 0.06 and o["keys"][-1]["t"] > 10.5, o
         assert not erreurs, erreurs
         await b.close()
     finally:
@@ -131,7 +153,13 @@ async def pc(p, tmp, iv):
     await pg.click("#tabSum"); await pg.wait_for_timeout(300)
     # passage 1 : flou rectangle suivi du doigt pendant la lecture, flèche rouge, cercle limité dans le temps, ralenti puis accéléré
     await pg.click("#list [data-fx] >> nth=0"); await pg.wait_for_selector("#fx[open]"); await pg.wait_for_timeout(1000)
-    await pg.click('#fxPanel [data-fxadd="flou"]'); await pg.wait_for_timeout(300)
+    async def poser(genre, x=0.5, y=0.5):
+        # l'élément choisi dans la palette se pose en touchant l'image, puis suit ce qu'il montre
+        if await pg.locator("#fxPanel [data-fxunsel]").count(): await pg.click("#fxPanel [data-fxunsel]")
+        await pg.click(f'#fxPanel [data-fxadd="{genre}"]'); await pg.wait_for_timeout(200)
+        r = await pg.locator("#fxCv").bounding_box(); await pg.mouse.click(r["x"] + r["width"] * x, r["y"] + r["height"] * y)
+        await pg.wait_for_function("!ESAM_TEST.etat().fx.suivi", timeout=60000); await pg.wait_for_timeout(200)
+    await poser("flou")
     await pg.click('#fxPanel [data-fxforme="rect"]'); await pg.fill("#fxAr", "200"); await pg.dispatch_event("#fxAr", "input")
     await pg.locator("#fxCv").scroll_into_view_if_needed()
     box = await pg.locator("#fxCv").bounding_box(); cx, cy = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
@@ -140,9 +168,9 @@ async def pc(p, tmp, iv):
     for i in range(8):
         await pg.mouse.move(cx - 70 + i * 18, cy - 20 + i * 5); await pg.wait_for_timeout(150)
     await pg.mouse.up(); await pg.click("#fxPlay"); await pg.wait_for_timeout(300)
-    await pg.click('#fxPanel [data-fxadd="fleche"]'); await pg.wait_for_timeout(300)
+    await poser("fleche", 0.4, 0.6)
     await pg.click('#fxPanel [data-fxcol="#E20C0F"]'); await pg.fill("#fxRot", "-120"); await pg.dispatch_event("#fxRot", "input")
-    await pg.click('#fxPanel [data-fxadd="cercle"]'); await pg.wait_for_timeout(300)
+    await poser("cercle", 0.6, 0.4)
     await curseur(pg, "#fxSlider", 400); await pg.click('#fxPanel [data-fxvis="a"]')
     await curseur(pg, "#fxSlider", 0); await pg.click('#fxPanel [data-fxvit="0.5"]'); await pg.wait_for_timeout(200)      # ralenti dès le début
     await curseur(pg, "#fxSlider", 500); await pg.click('#fxPanel [data-fxvit="4"]'); await pg.wait_for_timeout(200)      # accéléré ensuite
