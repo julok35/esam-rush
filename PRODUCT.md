@@ -43,7 +43,7 @@ D'après le dépôt :
 À décider :
 
 - Par quel mode l'équipe communication accède à l'appli (navigateur, ou PC par Tailscale), et sur quel appareil.
-- Le travail à plusieurs sur une même intervention. Aujourd'hui, en mode PC, le dernier enregistrement remplace le précédent sans avertir (`/api/etat`) : deux personnes ne doivent pas l'ouvrir en même temps.
+- Le travail simultané sur une même intervention. Depuis la v0.27, en mode PC, l'appli prévient et fait choisir une version ; elle ne fusionne pas les deux.
 
 ## Brand Commitments
 

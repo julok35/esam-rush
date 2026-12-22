@@ -5,8 +5,9 @@ Prérequis : ffmpeg, et pour la partie navigateur : pip install playwright ; pla
 Fabrique de faux rushs (VP9) dans un dossier temporaire, lance server.py sur le port 8799
 avec une configuration de test (sans toucher à config.json), ouvre l'appli, vérifie le badge
 de version, la liste des interventions, puis lance « Préparer » et attend la fin des proxies.
+Vérifie aussi l'enregistrement : quitter aussitôt après une modification, puis la même intervention sur deux appareils.
 """
-import json, os, subprocess, sys, tempfile, time, urllib.request, asyncio
+import json, os, subprocess, sys, tempfile, time, urllib.parse, urllib.request, asyncio
 from pathlib import Path
 
 ICI = Path(__file__).resolve().parent; RACINE = ICI.parent; PORT = 8799
@@ -42,6 +43,63 @@ async def timeline_compacte(pg):
     assert await pg.locator("#cuts .cut").count() == 1 and await pg.evaluate("ESAM_TEST.tl.compact()")
     print("timeline compacte : OK")
 
+def etat(nom):
+    with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/api/etat?d={urllib.parse.quote(nom)}", timeout=5) as r: return json.load(r)
+
+async def ouvrir(pg):
+    await pg.goto(f"http://127.0.0.1:{PORT}/"); await pg.wait_for_selector("[data-open]:not([disabled])", timeout=15000)
+    await pg.click("[data-open]"); await pg.wait_for_selector("#view:not([hidden])", timeout=20000); await pg.wait_for_timeout(700)
+
+async def repere(pg):      # l'état est enregistré à 0,7 s, puis une seconde fois après la fiche (son numéro de version)
+    await pg.click("#mkP"); await pg.wait_for_timeout(3000)
+
+async def quitter_aussitot(pg, nom):
+    """Revenir à la liste juste après avoir posé un repère : il est enregistré, et les autres restent."""
+    await repere(pg); n = len(etat(nom)["markers"]); assert n >= 1
+    await pg.evaluate("() => { document.getElementById('mkP').click(); document.getElementById('home').click(); }")
+    await pg.wait_for_timeout(1500)
+    assert len(etat(nom)["markers"]) == n + 1, "modification perdue en quittant l'intervention"
+    print("quitter aussitôt : OK")
+
+async def deux_appareils(b, pg, nom):
+    """La même intervention sur deux appareils : prévenus tous les deux, aucun n'écrase l'autre sans le dire."""
+    await ouvrir(pg)
+    rev = etat(nom)["rev"]; n = len(etat(nom)["markers"])
+    cx = await b.new_context(viewport={"width": 1400, "height": 900}); p2 = await cx.new_page()
+    err2 = []; p2.on("pageerror", lambda e: err2.append(str(e)))
+    await ouvrir(p2)
+    assert "aussi ouverte" in await p2.inner_text("#toast") and "Ouverte ailleurs" in await p2.inner_text("#mSave")
+    await pg.evaluate("ESAM_TEST.presence()"); assert "Ouverte ailleurs" in await pg.inner_text("#mSave")
+    assert etat(nom)["rev"] == rev, "ouvrir ne doit rien enregistrer"
+    # p2 enregistre ; pg, qui n'avait rien touché, est invité à recharger
+    await repere(p2); assert len(etat(nom)["markers"]) == n + 1
+    await pg.evaluate("ESAM_TEST.presence()")
+    assert "Modifiée ailleurs" in await pg.inner_text("#mSave") and not await pg.is_visible("#conflit")
+    await pg.click("#toast button"); await pg.wait_for_function("() => !document.getElementById('mSave').classList.contains('err')")
+    await pg.wait_for_timeout(500); assert await pg.evaluate("ESAM_TEST.nbMarq()") == n + 1
+    # les deux modifient : le second enregistrement est refusé, le choix s'ouvre
+    await repere(pg); assert len(etat(nom)["markers"]) == n + 2
+    await repere(p2); await p2.wait_for_selector("#conflit[open]")
+    assert len(etat(nom)["markers"]) == n + 2 and etat(nom)["markers"][-1]["id"] == await pg.evaluate("ESAM_TEST.nbMarq(true)")
+    if os.environ.get("CAPTURES"): await p2.wait_for_timeout(300); await p2.screenshot(path=os.environ["CAPTURES"] + "/conflit_pc.png")
+    await p2.click("#cfLater"); await repere(p2); assert not await p2.is_visible("#conflit"), "le choix ne doit s'ouvrir qu'une fois d'office"
+    await p2.click("#home"); assert await p2.is_visible("#conflit"), "partir sans choisir perdrait le travail"
+    await p2.click("#cfMine"); await p2.wait_for_timeout(2500)
+    assert len(etat(nom)["markers"]) == n + 3 and "Modifiée" not in await p2.inner_text("#mSave")
+    await repere(p2); assert len(etat(nom)["markers"]) == n + 4, "l'enregistrement doit reprendre après le choix"
+    # l'autre appareil prend la version enregistrée ; la sienne est mise de côté
+    await repere(pg); await pg.wait_for_selector("#conflit[open]")
+    if os.environ.get("CAPTURES"): await pg.wait_for_timeout(300); await pg.screenshot(path=os.environ["CAPTURES"] + "/conflit_tel.png")
+    await pg.click("#cfLoad"); await pg.wait_for_function("() => !document.getElementById('conflit').open"); await pg.wait_for_timeout(1000)
+    assert await pg.evaluate("ESAM_TEST.nbMarq()") == n + 4
+    with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/api/status", timeout=5) as r: d = Path(json.load(r)["racine"]) / nom / ".derushage"
+    assert len(list(d.glob("etat-ecarte-*.json"))) == 2, list(d.iterdir())
+    assert len(list(d.parent.glob("ESAM_Derushage_*.md"))) == 1
+    await p2.click("#home"); await p2.wait_for_timeout(500)
+    await pg.evaluate("ESAM_TEST.presence()"); assert "ailleurs" not in await pg.inner_text("#mSave")
+    assert not err2, err2
+    await cx.close(); print("deux appareils : OK")
+
 async def navigateur():
     from playwright.async_api import async_playwright
     async with async_playwright() as p:
@@ -67,6 +125,8 @@ async def navigateur():
         assert len(pistes) >= 3, "pistes manquantes"
         assert any("Pixel 8" in x for x in pistes), "piste du téléphone non nommée d'après l'appareil"
         await timeline_compacte(pg)
+        await quitter_aussitot(pg, iv["nom"])
+        await deux_appareils(b, pg, iv["nom"])
         assert not erreurs, erreurs
         await b.close()
 

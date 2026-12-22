@@ -8,12 +8,12 @@ proxies 540p + vignettes, photos pleine résolution, vidéo compilée en résolu
 Dépendances : Python 3.10+ (bibliothèque standard uniquement) et ffmpeg/ffprobe dans le PATH.
 Écoute uniquement sur 127.0.0.1 : l'accès depuis le téléphone passe par « tailscale serve ».
 """
-import base64, json, math, os, re, shutil, struct, subprocess, tempfile, threading, time, traceback, unicodedata, urllib.parse
+import base64, hashlib, json, math, os, re, shutil, struct, subprocess, tempfile, threading, time, traceback, unicodedata, urllib.parse
 from datetime import datetime, timedelta
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 
-VERSION = "0.26"
+VERSION = "0.27"
 HERE = Path(__file__).resolve().parent
 CFG_PATH = Path(os.environ.get("ESAM_CONFIG") or HERE / "config.json")  # ESAM_CONFIG : tests
 if not CFG_PATH.exists() and (HERE / "config.exemple.json").exists():
@@ -179,6 +179,67 @@ def videos(d, src=None):
 def etat_file(d, src=None):
     """Fichier d'état du dérushage : un par source, pour ne pas mêler les marqueurs des rushs et ceux d'une vidéo compilée."""
     return d / WORK_DIR / ("etat-compil.json" if src == "compil" else "etat.json")
+
+# Travail à plusieurs sur une intervention : chaque page ouverte a un identifiant (`page`) et connaît la révision de l'état
+# qu'elle a lue (`base`). L'état garde la page qui l'a écrit : une page peut toujours réécrire par-dessus elle-même (réponse
+# perdue, nouvel essai), jamais par-dessus une autre sans l'avoir lue ou sans le demander (`remplacer`).
+ETAT_LOCK = threading.Lock()
+PRESENCE, PRESENCE_S = {}, 60      # {(dossier, source): {page: dernier signe de vie}} ; une page donne signe toutes les 20 s
+
+class Conflit(ValueError):
+    """L'intervention a été modifiée par une autre page depuis sa lecture (réponse 409)."""
+
+def etat_lu(d, src=None):
+    """(octets de l'état, révision) ; la révision est une empreinte du contenu, vide si l'état n'existe pas."""
+    p = etat_file(d, src)
+    raw = p.read_bytes() if p.exists() else b""
+    return raw, hashlib.sha1(raw).hexdigest()[:16] if raw else ""
+
+def etat_page(raw):
+    """Page qui a écrit cet état, ou None (état écrit par une version plus ancienne, ou illisible)."""
+    try: return json.loads(raw.decode("utf-8")).get("page")
+    except (ValueError, AttributeError): return None
+
+def etat_verifie(d, b, raw, rev):
+    """Lève Conflit si une autre page a écrit l'état depuis la révision `base`. Sans `base` (ancienne page) : rien à comparer."""
+    if b.get("base") is None or not raw or b["base"] == rev or (b.get("page") and etat_page(raw) == b["page"]): return
+    raise Conflit("intervention modifiée sur un autre appareil depuis son ouverture ici")
+
+def etat_ecarte(d, src, raw):
+    """Garde une version écartée lors d'un conflit : rien n'est perdu, même après un mauvais choix."""
+    base = etat_file(d, src).stem + "-ecarte-" + datetime.now().strftime("%Y%m%d-%H%M%S")
+    p = d / WORK_DIR / (base + ".json"); n = 2
+    while p.exists(): p = d / WORK_DIR / ("%s-%d.json" % (base, n)); n += 1
+    p.write_bytes(raw)
+    log("Conflit sur %s : version écartée gardée dans %s" % (d.name, p.name))
+
+def etat_ecrit(d, b):
+    """Enregistre l'état envoyé par une page et rend sa révision. `ecarter` : le garder à part sans toucher à l'état."""
+    src = b.get("src"); w = d / WORK_DIR; w.mkdir(exist_ok=True)
+    etat = dict(b.get("etat") or {})
+    if b.get("page"): etat["page"] = str(b["page"])[:40]
+    new = json.dumps(etat, ensure_ascii=False).encode("utf-8")
+    with ETAT_LOCK:      # comparer puis écrire d'un seul tenant : deux pages peuvent enregistrer au même instant
+        raw, rev = etat_lu(d, src)
+        if b.get("ecarter"): etat_ecarte(d, src, new); return rev
+        if b.get("remplacer"):
+            if raw and etat_page(raw) != etat.get("page"): etat_ecarte(d, src, raw)
+        else: etat_verifie(d, b, raw, rev)
+        tmp = w / "etat.tmp"; tmp.write_bytes(new)
+        os.replace(tmp, etat_file(d, src))
+        return hashlib.sha1(new).hexdigest()[:16]
+
+def presence(d, b):
+    """Signe de vie d'une page : combien d'autres pages ont l'intervention ouverte, et où en est l'état enregistré."""
+    now = time.time(); page = str(b.get("page") or "")[:40]
+    raw, rev = etat_lu(d, b.get("src"))
+    with ETAT_LOCK:
+        vus = PRESENCE.setdefault((d.name, b.get("src") or ""), {})
+        for k in [k for k, t in vus.items() if now - t > PRESENCE_S]: del vus[k]
+        if b.get("quitte"): vus.pop(page, None)
+        elif page: vus[page] = now
+        autres = sum(1 for k in vus if k != page)
+    return {"autres": autres, "rev": rev, "a_moi": bool(page) and etat_page(raw) == page}
 
 def proxy_of(f): return f.parent / PROXY_DIR / (f.stem + ".mp4")
 
@@ -1470,8 +1531,8 @@ class H(BaseHTTPRequestHandler):
             if u.path == "/api/manifest": return self.send_json(manifest(folder(q.get("d")), q.get("src")))
             if u.path == "/api/image": return self.send_file(photo_copy(folder(q.get("d")), q.get("f"), q.get("taille")))
             if u.path == "/api/etat":
-                p = etat_file(folder(q.get("d")), q.get("src"))
-                return self.send_json(json.loads(p.read_text(encoding="utf-8")) if p.exists() else {})
+                raw, rev = etat_lu(folder(q.get("d")), q.get("src"))
+                return self.send_json(dict(json.loads(raw.decode("utf-8")) if raw else {}, rev=rev))
             if u.path.startswith("/files/"):
                 parts = [urllib.parse.unquote(x) for x in u.path[len("/files/"):].split("/")]
                 if any(x in ("", ".", "..") for x in parts): return self.send_error(400)
@@ -1483,9 +1544,9 @@ class H(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError): pass
 
     def do_POST(self):
-        """Routes d'écriture : musique (fichier brut), lancement et annulation des calculs, état de dérushage, fiche, photo."""
-        LAST_ACTIVITY[0] = time.time()
+        """Routes d'écriture : musique (fichier brut), lancement et annulation des calculs, état de dérushage, présence, fiche, photo."""
         u = urllib.parse.urlparse(self.path)
+        if u.path != "/api/presence": LAST_ACTIVITY[0] = time.time()      # un onglet laissé ouvert n'empêche pas la veille du PC
         try:
             if u.path == "/api/musique":      # fichier brut, pas du JSON
                 q = dict(urllib.parse.parse_qsl(u.query))
@@ -1530,15 +1591,14 @@ class H(BaseHTTPRequestHandler):
                         j["etat"] = "annule"
                 return self.send_json({"ok": bool(j)})
             if u.path == "/api/etat":
-                d = folder(b.get("d")); w = d / WORK_DIR; w.mkdir(exist_ok=True)
-                tmp = w / "etat.tmp"; tmp.write_text(json.dumps(b.get("etat", {}), ensure_ascii=False), encoding="utf-8")
-                os.replace(tmp, etat_file(d, b.get("src")))
-                return self.send_json({"ok": True})
+                return self.send_json({"ok": True, "rev": etat_ecrit(folder(b.get("d")), b)})
+            if u.path == "/api/presence": return self.send_json(presence(folder(b.get("d")), b))
             if u.path == "/api/fiche":
                 d = folder(b.get("d"))
                 name = re.sub(r'[\\/:*?"<>|]', "_", clean(b.get("nom") or "ESAM_Derushage.md"))
                 if not name.lower().endswith(".md"): raise ValueError("nom de fichier Markdown attendu")
                 if name.startswith("ESAM_Derushage_"):    # la liste des plans (ESAM_Plans_...) passe aussi par ici
+                    etat_verifie(d, b, *etat_lu(d))       # une page dépassée ne remplace pas non plus la fiche
                     for old in d.glob("ESAM_Derushage_*.md"):
                         if old.name != name: old.unlink()     # une seule fiche vivante par intervention
                 (d / name).write_text(clean(b.get("md", "")), encoding="utf-8")
@@ -1547,6 +1607,7 @@ class H(BaseHTTPRequestHandler):
                 out = photo(folder(b.get("d")), b.get("fichier"), float(b.get("t", 0)))
                 return self.send_json({"ok": True, "fichier": "Photos/" + out.name})
             self.send_error(404)
+        except Conflit as e: self.send_json({"erreur": str(e), "conflit": True}, 409)
         except ValueError as e: self.send_json({"erreur": str(e)}, 400)
         except Exception as e:
             log("ERREUR", u.path, traceback.format_exc()); self.send_json({"erreur": clean(str(e))[:300]}, 500)

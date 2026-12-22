@@ -454,6 +454,12 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
 .adj span{min-width:64px;font-weight:700;font-variant-numeric:tabular-nums}
 .sheetbtns{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
 .sheetbtns .grow{flex:1}
+/* intervention modifiée sur un autre appareil : choix de la version à garder */
+.cftxt{margin:6px 0 0;font-size:15px;line-height:1.5;max-width:60ch}
+.cfnb{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 0}
+.cfnb dt{font-size:13px;color:var(--muted)}
+.cfnb dd{margin:0;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums}
+#conflit .sheetbtns .btn{white-space:nowrap}
 .helpin h4{font-weight:700;font-size:15px;margin:16px 0 4px}
 .helpin ul{margin:0;padding-left:18px;font-size:14px;max-width:68ch}
 .helpin li{margin:4px 0}
@@ -1188,6 +1194,19 @@ dialog.sheet{border:var(--dlgedge);box-shadow:var(--dlgshadow)}
   </form>
 </dialog>
 
+<dialog class="sheet" id="conflit" aria-labelledby="cfTitle" aria-describedby="cfTxt">
+  <div class="sheetin">
+    <h3 id="cfTitle">Modifiée ailleurs</h3>
+    <p class="cftxt" id="cfTxt"></p>
+    <dl class="cfnb" id="cfNb" hidden><div><dt>Ici</dt><dd id="cfIci"></dd></div><div><dt>Sur le PC</dt><dd id="cfPc"></dd></div></dl>
+    <div class="sheetbtns">
+      <button type="button" class="btn ghost" id="cfLater">Plus tard</button>
+      <button type="button" class="btn ghost grow" id="cfMine">Garder ma version</button>
+      <button type="button" class="btn primary grow" id="cfLoad"></button>
+    </div>
+  </div>
+</dialog>
+
 <dialog class="sheet" id="fallback" aria-labelledby="fbTitle">
   <div class="sheetin">
     <h3 id="fbTitle">Copier la fiche</h3>
@@ -1334,7 +1353,7 @@ dialog.sheet{border:var(--dlgedge);box-shadow:var(--dlgshadow)}
 <script>
 (function(){
 "use strict";
-const APP_VERSION = "0.26";
+const APP_VERSION = "0.27";
 const LENS = {W:"Grand angle", Z:"Zoom", T:"Thermique", V:"Visible", S:"Écran", N:"Nuit"};
 const ORDER = ["S","W","Z","T","V","N"];        // ordre d'affichage des pistes : l'écran de la radiocommande en premier
 const CAM_PRIO = ["W","Z","T","V","N","S"];     // caméra prise par défaut quand le choix du passage n'a pas d'image (compilation, réel, photo)
@@ -1401,7 +1420,7 @@ function drawRot(ctx, src, rot, x, y, w, h){
 }
 let toastT = 0;
 /* un dialogue ouvert recouvre la page : le toast se range dans le dialogue du dessus, et revient quand il se ferme */
-const DIALOGS = ["fx","cmp","sheet","help","fallback"];
+const DIALOGS = ["conflit","fx","cmp","sheet","help","fallback"];
 function toastHost(){ const t = $("toast"), host = DIALOGS.map($).find(d => d && d.open) || document.body; if(t.parentNode !== host) host.appendChild(t); }
 DIALOGS.forEach(id => { $(id).addEventListener("close", toastHost); });
 /* toast(message, libellé, action) : 8 s quand il porte une action (Annuler), 2,6 s sinon.
@@ -1444,34 +1463,38 @@ function prodMission(name){ const m = /^ESAM_[A-Za-z]+_\d{4}-\d{2}-\d{2}_(.+?)(?
 function ficheName(){ return outName("Derushage", ".md"); }
 function autoTarget(){ return pcOpen() ? (SRVS ? null : "pc") : (S.dirHandle ? "dir" : null); }      // pas de fiche pour des extraits : celle des rushs reste la seule
 function scheduleFiche(){
-  if(ficheBusy || !autoTarget() || !S.clips.length) return;
+  if(ficheBusy || !autoTarget() || !S.clips.length || SAVE.conf) return;
   clearTimeout(ficheT); ficheT = setTimeout(() => { writeFiche(false); }, 1500);
   if(!SAVE.err) setSave("Fiche : enregistrement en attente...", false, "Enregistrement...");
 }
 /* indicateur d'enregistrement de l'en-tête : message court, détail au toucher (toast).
-   setSave(détail, erreur, court) pour la fiche ; SAVE.etat garde un échec d'etat.json (mode PC) affiché tant qu'il dure. */
-const SAVE = {txt:"", err:false, short:"", etat:null};
-function setSave(txt, err, short){ if(!txt) SAVE.etat = null; SAVE.txt = txt || ""; SAVE.err = !!err; SAVE.short = short || ""; renderSave(); }
+   setSave(détail, erreur, court) pour la fiche ; SAVE.etat garde un échec d'etat.json (mode PC) affiché tant qu'il dure ;
+   SAVE.conf : intervention modifiée sur un autre appareil, le toucher ouvre le choix (conflitOpen) ; SAVE.autres : ouverte ailleurs. */
+const SAVE = {txt:"", err:false, short:"", etat:null, conf:false, autres:0};
+function setSave(txt, err, short){ if(!txt){ SAVE.etat = null; SAVE.conf = false; SAVE.autres = 0; } SAVE.txt = txt || ""; SAVE.err = !!err; SAVE.short = short || ""; renderSave(); }
 function renderSave(){
   const el = $("mSave"); if(!el) return;
-  const e = SAVE.etat, err = !!e || SAVE.err;
-  const short = e ? "[Non enregistré sur le PC]" : (SAVE.short || (SAVE.err ? "[Fiche non enregistrée]" : SAVE.txt));
+  const e = SAVE.etat, err = SAVE.conf || !!e || SAVE.err;
+  const short = SAVE.conf ? "[Modifiée ailleurs]" : e ? "[Non enregistré sur le PC]" : SAVE.autres && !SAVE.err ? "Ouverte ailleurs"
+    : (SAVE.short || (SAVE.err ? "[Fiche non enregistrée]" : SAVE.txt));
   el.hidden = !short; el.textContent = short;
-  el.dataset.detail = e ? e : SAVE.txt;
+  el.dataset.detail = e ? e : (SAVE.autres ? `${AILLEURS} ` : "") + SAVE.txt;
   el.classList.toggle("err", err);
   el.setAttribute("aria-label", `${short}. Afficher le détail`);
 }
-$("mSave").addEventListener("click", function(){ if(this.dataset.detail) toast(this.dataset.detail); });
+$("mSave").addEventListener("click", function(){ if(SAVE.conf){ conflitOpen(); return; } if(this.dataset.detail) toast(this.dataset.detail); });
 function ficheDest(){ return autoTarget() === "pc" ? "le dossier de l'intervention sur le Drive" : "le dossier des rushs"; }
 async function writeFiche(manual){
   const tgt = autoTarget();if(!tgt) return false;
   clearTimeout(ficheT);
+  if(SAVE.conf){ if(manual) conflitOpen(); return false; }
+  const o = OPEN;
   ficheBusy = true;
   let md;
   const name = ficheName();
   try { md = buildMarkdown(); } finally { ficheBusy = false; }
   try {
-    if(tgt === "pc") await api("api/fiche", {d:SRVD, nom:name, md:md});
+    if(tgt === "pc") await api("api/fiche", {d:o.d, nom:name, md:md, base:o.rev, page:PAGE});
     else {
       const dir = S.dirHandle;
       if(dir.requestPermission && (await dir.queryPermission({mode:"readwrite"})) !== "granted" && (await dir.requestPermission({mode:"readwrite"})) !== "granted") throw new Error("autorisation d'écriture refusée");
@@ -1486,6 +1509,7 @@ async function writeFiche(manual){
     if(manual) toast(`Fiche v${S.meta.version.toFixed(1)} enregistrée dans ${ficheDest()}.`);
     return true;
   } catch(e){
+    if(e && e.conflit){ conflitSet(o); return false; }
     setSave(`[Fiche non enregistrée : ${e && e.message ? e.message : "erreur"}. Nouvel essai à la prochaine modification.]`, true, "[Fiche non enregistrée]");
     if(manual) toast(`Enregistrement impossible : ${e && e.message ? e.message : "erreur"}`);
     return false;
@@ -3651,6 +3675,7 @@ function goHome(){
 /* en mode navigateur, revenir à l'accueil oblige à rechoisir les vidéos : on demande confirmation */
 $("home").onclick = () => {
   if(!S.clips.length) return;
+  if(OPEN && OPEN.conflit && OPEN.sale){ conflitOpen(); return; }      // choisir d'abord : partir perdrait le travail d'ici
   if(pcOpen()) goHome();
   else toast("Revenir à l'accueil ? Vos marqueurs restent gardés, il faudra rechoisir les vidéos.", "Revenir", goHome);
 };
@@ -4602,9 +4627,85 @@ function pcOpen(){ return !!SRVD; }
 async function api(path, body){
   const r = await fetch(path, body ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)} : {cache:"no-store"});
   const j = await r.json().catch(() => ({}));
-  if(!r.ok) throw new Error(j.erreur || (`erreur ${r.status}`));
+  if(!r.ok) throw Object.assign(new Error(j.erreur || (`erreur ${r.status}`)), {conflit:!!j.conflit});
   return j;
 }
+/* ---------- la même intervention ouverte sur deux appareils ----------
+   OPEN décrit l'intervention ouverte : rev = révision de l'état lue ou écrite en dernier, sale = modification pas encore
+   enregistrée, conflit = une autre page a enregistré depuis (plus rien n'est envoyé jusqu'au choix), vu = choix déjà proposé.
+   Le PC refuse (409) un enregistrement parti d'une révision dépassée (etat_verifie). presence() le détecte plus tôt : signe de vie
+   toutes les 20 s, page visible seulement. La version écartée reste sur le PC (etat-ecarte-<date>.json). */
+const PAGE = uid() + uid();
+const AILLEURS = "Cette intervention est aussi ouverte sur un autre appareil ou un autre onglet : modifiez-la chacun votre tour.";
+let OPEN = null;
+function etatOf(){ return {markers:S.markers, meta:S.meta, offsets:S.offsets}; }
+function presence(quitte){
+  const o = OPEN; if(!o) return Promise.resolve();
+  const r0 = o.rev, body = {d:o.d, src:o.src, page:PAGE, quitte:!!quitte};
+  if(quitte) return fetch("api/presence", {method:"POST", keepalive:true, headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)}).catch(() => {});
+  return api("api/presence", body).then(r => {
+    if(OPEN !== o || o.rev !== r0 || o.conflit) return;      // enregistré ou rouvert entre-temps : réponse périmée
+    if(r0 !== "?" && r.rev !== r0 && !r.a_moi){ conflitSet(o); return; }
+    const avant = SAVE.autres; SAVE.autres = r.autres;
+    if(avant !== r.autres) renderSave();
+    if(r.autres && !avant) toast(AILLEURS, "Compris", () => {});
+  }, () => {});
+}
+setInterval(() => { if(!document.hidden) presence(); }, 20000);
+document.addEventListener("visibilitychange", () => { if(!document.hidden) presence(); });
+window.addEventListener("pagehide", () => { presence(true); });
+window.addEventListener("pageshow", e => { if(e.persisted) presence(); });
+/* rien à perdre ici : simple message ; sinon, choix de la version à garder */
+function conflitSet(o){
+  if(OPEN !== o) return;
+  o.conflit = true; SAVE.conf = true; clearTimeout(ficheT); renderSave();
+  if(o.sale) conflitAsk();
+  else toast("Cette intervention vient d'être modifiée sur un autre appareil.", "Recharger", conflitLoad);
+}
+/* une seule ouverture d'office ; pas par-dessus un calcul en cours, on attend la fermeture du dialogue */
+function conflitAsk(){ if(OPEN.vu || $("cmp").open) return; OPEN.vu = true; conflitOpen(); }
+$("cmp").addEventListener("close", () => { if(OPEN && OPEN.conflit && OPEN.sale) conflitAsk(); });
+function conflitOpen(){
+  const o = OPEN, d = $("conflit"); if(!o || !o.conflit || d.open) return;
+  $("cfTxt").textContent = o.sale
+    ? "Un autre appareil a enregistré cette intervention pendant que vous la modifiiez ici. Vos derniers changements ne sont pas encore enregistrés : choisissez la version à garder. L'autre sera mise de côté dans le dossier de l'intervention."
+    : "Un autre appareil a enregistré cette intervention depuis que vous l'avez ouverte. Rechargez-la avant de la modifier. Tout ce que vous aviez fait ici était déjà enregistré.";
+  $("cfMine").hidden = !o.sale; $("cfLoad").textContent = o.sale ? "Prendre l'autre version" : "Recharger";
+  $("cfNb").hidden = true;
+  if(o.sale) api(`api/etat?d=${enc(o.d)}${srcQ()}`).then(st => {
+    $("cfIci").textContent = nMarq(S.markers.length); $("cfPc").textContent = nMarq((st.markers || []).length); $("cfNb").hidden = false;
+  }, () => {});
+  d.showModal(); $("cfLoad").focus();
+}
+function conflitBusy(on){ ["cfLater","cfMine","cfLoad"].forEach(id => { $(id).disabled = on; }); }
+async function conflitLoad(){
+  const o = OPEN; if(!o) return;
+  const tab = Object.keys(STEPS).find(k => $(STEPS[k]).getAttribute("aria-selected") === "true"), t = S.t, sale = o.sale;
+  conflitBusy(true);
+  try {
+    if(sale) await api("api/etat", {d:o.d, src:o.src, etat:etatOf(), page:PAGE, ecarter:true});
+    ["conflit","sheet","fx"].forEach(id => { if($(id).open) $(id).close(); });
+    await new Promise(r => { setTimeout(r, 0); });                  // laisser les dialogues finir de se fermer avant de changer de données
+    await openRemote(o.d, o.src);
+    setTab(tab || "view"); seek(t, false);
+    toast(sale ? "Dernière version chargée. La vôtre est gardée à part sur le PC." : "Dernière version chargée.");
+  } catch(e){ toast(`Rechargement impossible : ${e.message}`); }
+  finally { conflitBusy(false); }
+}
+async function conflitMine(){
+  const o = OPEN; if(!o) return;
+  conflitBusy(true);
+  try {
+    const n = o.n, r = await api("api/etat", {d:o.d, src:o.src, etat:etatOf(), page:PAGE, remplacer:true});
+    o.rev = r.rev; o.conflit = o.vu = false; if(o.n === n) o.sale = false;
+    SAVE.conf = false; SAVE.etat = null; renderSave(); $("conflit").close(); scheduleFiche();
+    toast("Votre version est enregistrée. L'autre est gardée à part sur le PC.");
+  } catch(e){ toast(`Enregistrement impossible : ${e.message}`); }
+  finally { conflitBusy(false); }
+}
+$("cfLater").onclick = () => { $("conflit").close(); };
+$("cfLoad").onclick = conflitLoad;
+$("cfMine").onclick = conflitMine;
 function enc(x){ return encodeURIComponent(x); }
 async function srvInit(){
   if(!/^https?:$/.test(location.protocol)) return;
@@ -4691,6 +4792,7 @@ async function openRemote(name, src){
   const man = await api(`api/manifest?d=${enc(name)}${src ? `&src=${src}` : ""}`);
   if(!man.clips.length){ toast(src ? "La vidéo compilée n'est pas encore préparée." : "Cette intervention n'est pas encore préparée : touchez Préparer."); return; }
   clearFlight(); SRVD = name; SRVS = src || ""; clearTimeout(listT);
+  const o = OPEN = {d:name, src:SRVS, rev:"?", n:0, sale:false, conflit:false, vu:false};      // « ? » : état pas lu, il ne sera pas écrasé sans demander
   S.clips = man.clips.map(m => {
     const p = parseName(m.nom);
     return {id:uid(), remote:true, name:m.nom, size:Math.round(m.dur*1000), url:m.proxy, lens:p ? p.lens : "?", auto:!p, dev:p ? null : devName(m.appareil), w:m.w || 0, h:m.h || 0,
@@ -4702,7 +4804,7 @@ async function openRemote(name, src){
     t:p.heure
   })));
   let st = {};
-  try { st = await api(`api/etat?d=${enc(name)}${srcQ()}`); } catch(e){}
+  try { st = await api(`api/etat?d=${enc(name)}${srcQ()}`); o.rev = st.rev || ""; } catch(e){}
   if(st && Array.isArray(st.markers)){
     S.markers = st.markers; S.meta = Object.assign({intervention:"",version:0,log:[]}, st.meta || {}); S.offsets = st.offsets || {};
   } else restore();
@@ -4714,6 +4816,7 @@ async function openRemote(name, src){
   else setSave("Fiche enregistrée automatiquement dans le dossier de l'intervention à chaque modification", false, "Enregistrement auto");
   if(S.markers.length) toast(`${nMarq(S.markers.length)} ${S.markers.length > 1 ? "retrouvés" : "retrouvé"} pour cette ${SRVS ? "vidéo" : "intervention"}.`);
   else if(SRVS) toast("Marquez les morceaux à garder : ils sortiront bruts, sans carton, sans heure et sans logo.");
+  presence();
   loadSheets();
 }
 function loadImg(url){ return new Promise((res, rej) => { const i = new Image(); i.onload = () => { res(i); }; i.onerror = rej; i.src = url; }); }
@@ -5408,14 +5511,26 @@ const LOCAL = {
 let PC = {
   pc:true,
   saveState:function(){                   // etat.json dans le dossier de l'intervention, avec un délai de regroupement
-    if(!SRVD) return;
+    const o = OPEN; if(!SRVD || !o) return;
     clearTimeout(saveT);
-    const d = SRVD;
+    o.sale = true; o.n++;
+    if(o.conflit){ conflitAsk(); return; }
+    const etat = etatOf(), n = o.n;         // pris maintenant : revenir à la liste vide S avant la fin du délai
     saveT = setTimeout(() => {
-      api("api/etat", {d:d, src:SRVS, etat:{markers:S.markers, meta:S.meta, offsets:S.offsets}})
-        .then(() => { if(SAVE.etat){ SAVE.etat = null; renderSave(); } })
-        .catch(() => {
-          if(SRVD !== d) return;
+      api("api/etat", {d:o.d, src:o.src, etat:etat, base:o.rev, page:PAGE})
+        .then(r => {
+          o.rev = r.rev; if(o.n === n) o.sale = false;
+          if(OPEN === o && SAVE.etat){ SAVE.etat = null; renderSave(); }
+        })
+        .catch(e => {
+          if(OPEN !== o){                   // intervention déjà quittée : garder le travail à part, ou au moins le dire
+            const non = () => { toast(`Dernières modifications de « ${o.d} » non enregistrées sur le PC.`); };
+            if(e.conflit) api("api/etat", {d:o.d, src:o.src, etat:etat, page:PAGE, ecarter:true})
+              .then(() => { toast(`« ${o.d} » a été modifiée ailleurs : vos dernières modifications sont gardées à part sur le PC.`); }, non);
+            else non();
+            return;
+          }
+          if(e.conflit){ conflitSet(o); return; }
           if(!SAVE.etat) toast("Sauvegarde sur le PC impossible, nouvel essai automatique.");
           const n = new Date();
           SAVE.etat = `[Travail non enregistré sur le PC depuis ${pad(n.getHours())}:${pad(n.getMinutes())} : le PC ne répond pas. Nouvel essai toutes les 15 s et à chaque modification. Ne fermez pas cette page.]`;
@@ -5433,7 +5548,7 @@ let PC = {
   cut:cutRunRemote,                       // calcul « decoupe » sur le PC, suivi par pollJob
   cutWhere:function(){ return "Les fichiers iront dans un sous-dossier du dossier de l'intervention."; },
   compileFailed:function(msg){ jobView("Setup"); toast(`Le PC n'a pas pu lancer le calcul : ${msg}. Réessayez dans un instant.`); },
-  reset:function(){ SRVD = null; SRVS = ""; refreshList(); }
+  reset:function(){ presence(true); OPEN = null; SRVD = null; SRVS = ""; refreshList(); }
 };
 let BACKEND = LOCAL;
 /* ---------- réel et story (vertical 9:16), vidéo LinkedIn (4:5 ou carré) ----------
@@ -8864,6 +8979,8 @@ window.ESAM_TEST = {storyCuts:(durs, fin) => {
   plans:com => buildPlans(!!com), fiche:txt => { const d = parseFiche(txt); return d ? d.markers.length : -1; },
   etat:() => ({base:S.base, markers:JSON.parse(JSON.stringify(S.markers)), fx:{ouvert:!!FX.m, t:FX.t, lecture:FX.playing, suivi:skBusy(), choix:FX.sel}})};
 /* échelle de la timeline : conversion temps <-> position, coupures, bascule */
+window.ESAM_TEST.presence = () => presence();
+window.ESAM_TEST.nbMarq = last => last ? S.markers[S.markers.length - 1].id : S.markers.length;
 window.ESAM_TEST.tl = {x:t => tlX(t), t:x => tlT(x), dur:() => S.dur, compact:() => TLC, setCompact:on => setCompact(on),
   segs:() => tlLayout().segs.map(g => Object.assign({}, g)), clips:() => S.tracks.map(tr => tr.clips.filter(c => c.ok).map(c => [c.s, c.e]))};
 /* découpe des rushs bruts : nom, télémétrie et fichier découpé (octets en base64, pour comparer avec server.py), état de l'écran */

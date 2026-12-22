@@ -1,7 +1,7 @@
 ---
 titre: Dérushage drone ESAM - installation sur le PC de traitement
 statut: brouillon
-version: 0.26
+version: 0.27
 date_maj: 2026-12-22
 ---
 
@@ -82,6 +82,15 @@ L'adresse en `https` est indispensable : sans elle, le navigateur du téléphone
 5. La fiche Markdown est enregistrée automatiquement dans le dossier de l'intervention, quelques secondes après chaque modification (l'heure du dernier enregistrement s'affiche à côté du nom de l'intervention) ; étape Compilation ou menu Exporter, « Créer la vidéo compilée » envoie le montage au PC, qui dépose la vidéo dans le dossier de l'intervention.
 6. Après 20 minutes sans activité, le PC se remet en veille.
 
+### À plusieurs sur la même intervention
+
+Modifiez une intervention chacun votre tour. L'appli prévient quand elle est aussi ouverte sur un autre appareil ou un autre onglet (« Ouverte ailleurs », à côté du nom de l'intervention).
+
+Si quelqu'un d'autre l'a modifiée entre-temps, l'indicateur devient « Modifiée ailleurs » et rien n'est écrasé :
+
+- vous n'aviez rien changé : touchez « Recharger » pour voir la dernière version ;
+- vous aviez aussi fait des changements : choisissez « Prendre l'autre version » ou « Garder ma version ». Les deux ne sont pas fusionnées. Celle que vous écartez est gardée dans `.derushage/etat-ecarte-<date>-<heure>.json` ; pour y revenir, fermez l'intervention partout et renommez ce fichier en `etat.json` (gardez d'abord une copie de l'ancien). Les vidéos compilées rouvertes suivent la même règle, avec `etat-compil`.
+
 ## 7. Mise à jour
 
 Le code vit sur GitHub (https://github.com/julok35/esam-rush). Pour installer la dernière version sur le PC : clic droit sur `mettre-a-jour.ps1`, « Exécuter avec PowerShell ». Le script récupère les fichiers, redémarre le serveur et affiche la version. Un calcul en cours est interrompu : lancez la mise à jour quand rien ne tourne. Vos réglages (`config.json`) ne sont jamais touchés.
@@ -94,6 +103,7 @@ Le mode navigateur (https://julok35.github.io/esam-rush/) se met à jour tout se
 |---|---|
 | `proxies/` | Copies 540p, vignettes et métadonnées |
 | `.derushage/etat.json` | Marqueurs en cours (sauvegarde automatique) |
+| `.derushage/etat-ecarte-<date>-<heure>.json` | Version écartée quand deux personnes ont modifié l'intervention en même temps ; à supprimer quand elle ne sert plus |
 | `ESAM_Derushage_<date>_<mission>.md` | Fiche de dérushage, une seule par intervention |
 | `ESAM_Plans_<date>_<mission>.md` | Liste des plans pour bâtir un storyboard (menu Exporter), sans commentaires internes sauf demande |
 | `Photos/` | Photos pleine résolution |
@@ -239,6 +249,7 @@ Le bandeau indique toujours la caméra réellement compilée (« compilée en zo
 
 | Version | Date | Changement |
 |---|---|---|
+| 0.27 | 2026-12-22 | Mode PC à plusieurs : l'appli prévient quand l'intervention est ouverte ou vient d'être modifiée sur un autre appareil, n'écrase plus le travail de l'autre et laisse choisir la version à garder. Corrigé : revenir à la liste dans la seconde qui suivait une modification pouvait effacer les marqueurs de l'intervention. |
 | 0.26 | 2026-12-22 | Suivi automatique : une flèche, un cercle ou un flou posé d'un toucher sur un sujet le suit tout seul ; le cadre du réel aussi (« Suivre un sujet », ou deux touchers sur l'animal). Réseaux refait en un seul écran : l'image toujours visible, six outils au lieu de deux volets et de sections repliées, Début et Fin sous l'image, ordre des séquences à la poignée, flous et flèches directement sur l'image. |
 | 0.25 | 2026-12-04 | Rushs bruts découpés (dernière ligne du menu Exporter, fonction discrète) : les rushs d'origine autour d'un instant (tête de lecture ou marqueur), avec tant de minutes avant et après, sur toutes les pistes à la fois (écran, grand angle, zoom, thermique, téléphones) et leur télémétrie .SRT. La taille exacte de chaque piste et le total sont affichés avant de lancer ; chaque piste peut être décochée. Aucun réencodage (image et son recopiés tels quels, en quelques secondes) ; métadonnées d'origine gardées ou retirées au choix. Les fichiers vont dans un sous-dossier `ESAM_Rushs_...` de l'intervention (ou sont téléchargés sur téléphone). |
 | 0.24 | 2026-11-25 | Sélection : chaque séquence d'images porte son heure de début (heures et minutes) sur la règle, à la place de la durée des temps morts. Compilation : bouton Photo retiré des cartes (la photo se prend dans Sélection) ; au survol de la souris, l'image du plan suit maintenant le pointeur image par image (elle restait presque figée). Réseaux, Montage : réglages en sections repliées, une seule dépliée à la fois, avec le résumé de chacune ; vitesse (ralenti ou accéléré à partir d'un instant, pas forcément sur toute la séquence) et couleurs (dont Automatique) réglables directement, sans passer par « Retoucher » ; flèches, cercles et cadres étirables en largeur et en hauteur, inclinaison avec raccourcis -90° à 90°. |
