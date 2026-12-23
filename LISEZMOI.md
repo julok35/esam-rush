@@ -1,142 +1,68 @@
 ---
-titre: Dérushage drone ESAM - installation sur le PC de traitement
+titre: Dérushage drone ESAM - guide d'utilisation
 statut: brouillon
-version: 0.29
+version: 0.30
 date_maj: 2026-12-23
 ---
 
-# Dérushage drone ESAM - installation sur le PC de traitement
+# Dérushage drone ESAM - guide d'utilisation
 
-Le PC (Windows 11) fait tout le travail lourd : il lit les rushs dans le Drive ESAM synchronisé, fabrique les proxies et les vignettes, sert l'appli de dérushage et monte la vidéo compilée en résolution d'origine. Le téléphone ne sert qu'à piloter et à marquer, via Tailscale.
+L'appli s'ouvre à l'adresse https://julok35.github.io/esam-rush/, sans rien installer. Tout se passe dans le navigateur : les vidéos sont lues sur l'appareil et les calculs s'y font. Aucune vidéo n'est envoyée sur Internet.
 
-Rien n'est exposé sur Internet : le serveur n'écoute que sur le PC lui-même, et seul Tailscale y donne accès, depuis vos propres appareils.
+## Avec quel appareil
 
-## Contenu du dossier
-
-| Fichier | Rôle |
-|---|---|
-| `server.py` | Le programme du PC (Python, sans dépendance) |
-| `index.html` | L'appli de dérushage, servie par le PC et publiée sur GitHub Pages |
-| `vendor/` | Bibliothèques vidéo et polices embarquées : l'appli n'a pas besoin d'Internet |
-| `config.exemple.json` | Modèle des réglages, copié en `config.json` au premier lancement |
-| `config.json` | Les réglages de ce PC (jamais envoyé sur GitHub) |
-| `installer.ps1` | L'installation automatique |
-| `mettre-a-jour.ps1` | Récupère la dernière version sur GitHub et redémarre le serveur |
-| `derushage.log` | Journal, créé au premier lancement |
-
-## 1. Google Drive pour ordinateur
-
-1. Installez Google Drive pour ordinateur et connectez le compte ESAM qui voit le dossier des rushs.
-2. Laissez le mode « Diffuser les fichiers » (par défaut) : les rushs ne sont téléchargés que lorsqu'un traitement en a besoin.
-3. Dans l'Explorateur, repérez le chemin du dossier qui contient un sous-dossier par intervention, par exemple `G:\Mon Drive\ESAM\Rushs drone` ou `G:\Drive partagés\ESAM\Rushs drone`.
-
-Convention de rangement : un sous-dossier par intervention, dont le nom commence par la date, par exemple `2026-09-12 Chien égaré Belledonne`. Les vidéos du drone et des téléphones sont posées directement dedans.
-
-## 2. Dossier du programme
-
-1. Installez Git : dans PowerShell, `winget install --id Git.Git -e`, puis fermez et rouvrez PowerShell.
-2. Récupérez le programme hors du Drive : `git clone https://github.com/julok35/esam-rush C:\ESAM\derushage`.
-3. Dans ce dossier, copiez `config.exemple.json` en `config.json`, ouvrez-le avec le Bloc-notes et remplacez `dossier_rushs` par votre chemin, avec des barres obliques `/` : `"G:/Mon Drive/ESAM/Rushs drone"`.
-
-Réglages disponibles :
-
-| Réglage | Valeur par défaut | Effet |
+| | Chrome ou Edge sur ordinateur (recommandé) | Téléphone, tablette, autre navigateur |
 |---|---|---|
-| `mode_inactivite` | `veille` | `veille`, `arret` ou `aucun` après inactivité |
-| `veille_apres_minutes` | `20` | Délai sans traitement, sans appli et sans clavier ni souris |
-| `proxy_hauteur` | `540` | Hauteur des proxies en pixels |
-| `vignette_toutes_secondes` | `3` | Intervalle entre deux vignettes |
-| `codec_video_finale` | `h264` | `h265` pour un fichier environ deux fois plus léger |
-| `carte_graphique_compilation` | `true` | `false` pour encoder la vidéo compilée et les extraits par le processeur : plus lent, à essayer si des petits blocs noirs apparaissent dans la vidéo |
-| `carte_graphique_reseaux` | `true` | Même réglage pour les réels, stories et vidéos LinkedIn |
-| `dossier_travail` | vide (dossier temporaire Windows) | Disque local où la vidéo est montée avant sa copie dans le Drive ; prévoir plusieurs Go libres |
+| Ouvrir les rushs | « Ouvrir le dossier des rushs » (Drive synchronisé, disque, carte SD) | « Choisir les vidéos » |
+| Fiche, vidéos, photos | enregistrées toutes seules dans le dossier | téléchargées |
+| Reprendre plus tard | un clic sur « Reprendre » | choisir à nouveau les mêmes vidéos |
 
-## 3. Installation
+- Les rushs du M30T en H.265 demandent un appareil qui sait les lire ; l'appli le signale sinon.
+- Avec Google Drive pour ordinateur, choisissez « Diffuser les fichiers » et rendez le dossier de l'intervention disponible hors connexion avant un long calcul.
 
-Clic droit sur `installer.ps1`, puis « Exécuter avec PowerShell ». Le script installe Python et ffmpeg s'ils manquent (relancez-le après chaque installation qu'il signale), crée la tâche « ESAM Derushage » lancée à l'ouverture de session, puis démarre le serveur et indique si la carte NVIDIA est utilisée pour l'encodage.
+## Utilisation
 
-Si Windows refuse le script : ouvrez PowerShell et tapez `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, puis recommencez.
-
-## 4. Tailscale (accès depuis le téléphone)
-
-1. Installez Tailscale sur le PC et sur le téléphone, connectés au même compte.
-2. Dans la console d'administration Tailscale, onglet DNS : activez MagicDNS et les certificats HTTPS.
-3. Sur le PC, dans PowerShell : `tailscale serve --bg 8765` (l'installateur le fait si Tailscale est déjà présent). La commande affiche l'adresse de l'appli, de la forme `https://nom-du-pc.xxxx.ts.net`.
-4. Sur le téléphone, ouvrez cette adresse dans Chrome, puis menu, « Ajouter à l'écran d'accueil ».
-
-L'adresse en `https` est indispensable : sans elle, le navigateur du téléphone bloque une partie des fonctions de l'appli.
-
-## 5. Réveil à distance
-
-- Mode `veille` (recommandé) : la session Windows reste ouverte, Drive et le serveur reprennent tout seuls au réveil. Dans le Gestionnaire de périphériques, propriétés de la carte réseau, onglet « Gestion de l'alimentation », cochez « Autoriser ce périphérique à sortir l'ordinateur du mode veille » et « N'autoriser qu'un paquet magique ». Le PC doit être relié en Ethernet.
-- Mode `arret` : il faut en plus activer le Wake-on-LAN dans le BIOS, désactiver le démarrage rapide de Windows, et ouvrir la session automatiquement au démarrage (outil Autologon de Microsoft Sysinternals). Sans session ouverte, ni Drive ni le serveur ne démarrent.
-
-## 6. Utilisation
-
-1. Réveillez le PC depuis Home Assistant, puis ouvrez l'appli sur le téléphone : la liste des interventions s'affiche.
-2. « Préparer » lance la fabrication des proxies et des vignettes. La progression s'affiche ; vous pouvez fermer l'appli pendant ce temps.
-3. « Ouvrir » charge l'intervention. L'appli se parcourt en trois étapes numérotées : **1 Sélection** (visionner et marquer les plans), **2 Compilation** (les plans retenus pour la vidéo longue, avec leurs retouches), **3 Réseaux** (vidéo courte 9:16, 4:5 ou 1:1). Le bouton **Exporter**, en haut de chaque étape, déplie la liste de tout ce que l'on peut produire. La bande sous le nom de l'intervention donne en permanence le nombre de plans et leur durée, la durée estimée de la vidéo compilée (cartons et marges compris) et celle du montage réseaux.
+1. Ouvrez le dossier des rushs, ou choisissez les vidéos. Les caméras du drone et les téléphones sont placés sur une même timeline, à l'heure réelle.
+2. L'appli se parcourt en trois étapes numérotées : **1 Sélection** (visionner et marquer les plans), **2 Compilation** (les plans retenus pour la vidéo longue, avec leurs retouches), **3 Réseaux** (vidéo courte 9:16, 4:5 ou 1:1). Le bouton **Exporter**, en haut de chaque étape, déplie la liste de tout ce que l'on peut produire. La bande sous le nom de l'intervention donne en permanence le nombre de plans et leur durée, la durée estimée de la vidéo compilée (cartons et marges compris) et celle du montage réseaux.
    Dans Sélection, Début, Fin et Repère posent les marqueurs ; juste après, le bandeau sous ces boutons propose les noms courants : un toucher suffit, sans arrêter la lecture (« Autre... » ouvre la fiche complète, qui s'enregistre en se fermant ; « Annuler » dans le message qui suit la remet comme avant). Ils sont enregistrés automatiquement sur le PC, dans le sous-dossier `.derushage` de l'intervention.
    Sur les pistes, les numéros trop proches pour être touchés un par un forment un groupe (« 3-6 ») : le toucher zoome jusqu'à les séparer, ou propose la liste s'ils tombent presque au même instant. Toucher le numéro d'un passage court zoome aussi dessus, pour en glisser les bords à l'aise après la fiche ; « - » ramène au zoom d'avant.
    Les périodes où aucune piste n'a d'image pendant plus de 20 s (vidéos de téléphone espacées, changement de batterie) sont repliées en une bande hachurée étroite ; chaque séquence d'images porte en gras sur la règle son heure de début (heures et minutes), et les heures affichées restent les vraies, et la lecture passe directement au fichier suivant, sur une autre piste s'il le faut. Le bouton « Replier les temps morts », sous les noms de pistes, revient à l'échelle réelle ; le choix est gardé sur l'appareil.
    La fiche d'un marqueur a un champ facultatif « Ce qu'on voit » (une phrase sur le contenu du plan) : il sert à la liste des plans. Il s'écrit aussi sans quitter Sélection ni arrêter la lecture : bouton « Ce qu'on voit » du bandeau sous Début, Fin, Repère (juste après avoir posé le marqueur, ou quand la lecture passe dans le passage ou juste à côté ; Entrée pour finir, Échap pour annuler), et sur PC sous le nom de chaque marqueur, dans la colonne de droite. Il reste modifiable sur la carte du plan dans Compilation.
-4. L'icône d'appareil photo enregistre l'image en pleine résolution dans le sous-dossier `Photos`.
-5. La fiche Markdown est enregistrée automatiquement dans le dossier de l'intervention, quelques secondes après chaque modification (l'heure du dernier enregistrement s'affiche à côté du nom de l'intervention) ; étape Compilation ou menu Exporter, « Créer la vidéo compilée » envoie le montage au PC, qui dépose la vidéo dans le dossier de l'intervention.
-6. Après 20 minutes sans activité, le PC se remet en veille.
+3. L'icône d'appareil photo enregistre l'image en pleine résolution : dans le sous-dossier `Photos` du dossier ouvert (elle est alors proposée tout de suite dans l'étape Réseaux), ou en téléchargement.
+4. Les marqueurs sont gardés dans le navigateur à chaque modification. Dossier ouvert : la fiche Markdown y est aussi enregistrée toute seule, quelques secondes après chaque modification et en quittant l'intervention (l'heure du dernier enregistrement s'affiche à côté du nom de l'intervention).
+5. « Créer la vidéo compilée » (étape Compilation ou menu Exporter) calcule la vidéo à la résolution d'origine. **Laissez l'onglet ouvert et au premier plan** jusqu'à la fin.
 
-### À plusieurs sur la même intervention
+### Changer d'ordinateur, travailler à plusieurs
 
-Modifiez une intervention chacun votre tour. L'appli prévient quand elle est aussi ouverte sur un autre appareil ou un autre onglet (« Ouverte ailleurs », à côté du nom de l'intervention).
+La fiche du dossier des rushs contient tout le travail : ouvrir le même dossier sur un autre ordinateur le reprend. Si la fiche et le navigateur n'ont pas la même version, la plus récente est prise et un message permet de revenir à l'autre.
 
-Si quelqu'un d'autre l'a modifiée entre-temps, l'indicateur devient « Modifiée ailleurs » et rien n'est écrasé :
+Modifiez une intervention chacun votre tour, et laissez à Drive le temps de synchroniser : l'appli ne voit pas qu'une autre personne travaille en même temps sur le même dossier.
 
-- vous n'aviez rien changé : touchez « Recharger » pour voir la dernière version ;
-- vous aviez aussi fait des changements : choisissez « Prendre l'autre version » ou « Garder ma version ». Les deux ne sont pas fusionnées. Celle que vous écartez est gardée dans `.derushage/etat-ecarte-<date>-<heure>.json` ; pour y revenir, fermez l'intervention partout et renommez ce fichier en `etat.json` (gardez d'abord une copie de l'ancien). Les vidéos compilées rouvertes suivent la même règle, avec `etat-compil`.
+## Ce que l'appli écrit
 
-## 7. Mise à jour
-
-Le code vit sur GitHub (https://github.com/julok35/esam-rush). Pour installer la dernière version sur le PC : clic droit sur `mettre-a-jour.ps1`, « Exécuter avec PowerShell ». Le script récupère les fichiers, redémarre le serveur et affiche la version. Un calcul en cours est interrompu : lancez la mise à jour quand rien ne tourne. Vos réglages (`config.json`) ne sont jamais touchés.
-
-Le mode navigateur (https://julok35.github.io/esam-rush/) se met à jour tout seul, une à deux minutes après chaque envoi sur GitHub.
-
-## Ce que le programme écrit dans chaque dossier d'intervention
-
-| Élément | Contenu |
+| Fichier | Contenu |
 |---|---|
-| `proxies/` | Copies 540p, vignettes et métadonnées |
-| `.derushage/etat.json` | Marqueurs en cours (sauvegarde automatique) |
-| `.derushage/etat-ecarte-<date>-<heure>.json` | Version écartée quand deux personnes ont modifié l'intervention en même temps ; à supprimer quand elle ne sert plus |
 | `ESAM_Derushage_<date>_<mission>.md` | Fiche de dérushage, une seule par intervention |
 | `ESAM_Plans_<date>_<mission>.md` | Liste des plans pour bâtir un storyboard (menu Exporter), sans commentaires internes sauf demande |
-| `Photos/` | Photos pleine résolution |
+| `Photos/ESAM_<date>_<heure>_<caméra>.jpg` | Photos pleine résolution |
 | `ESAM_Compilation_<date>_<mission>.mp4` | Vidéo compilée, avec un chapitre par passage |
+| `ESAM_Compilation_<date>_<mission>_chapitres.txt` | Liste des chapitres au format YouTube (à coller dans la description) |
 | `ESAM_Compilation_<date>_<mission>.commentaires-ESAM.srt` | Commentaires internes signés, en sous-titres à part (jamais incrustés dans la vidéo) |
 | `ESAM_Extraits_<date>_<mission>.mp4` | Extraits bruts (habillage « Aucun ») : les passages sans carton, sans heure et sans logo |
 | `ESAM_Extraits_<date>_<mission>_01_<passage>.mp4`... | Les mêmes extraits, en un fichier par passage |
-| `.derushage/etat-compil.json` | Marqueurs posés sur une vidéo compilée rouverte pour en extraire des morceaux (à part de ceux des rushs) |
 | `ESAM_Reel_<date>_<mission>.mp4` | Réel vertical 1080 x 1920 (étape Réseaux) |
 | `ESAM_Story_<date>_<mission>_1sur2.mp4`... | Story découpée en morceaux de 60 s maximum |
 | `ESAM_LinkedIn_<date>_<mission>.mp4`, `..._carre.mp4` | Vidéo LinkedIn 1080 x 1350 (4:5) ou 1080 x 1080 (carré) |
-| `.derushage/musique.mp3` | Musique choisie pour le réel |
 | `ESAM_Rushs_<date>_<mission>_<début>-<fin>/` | Rushs bruts découpés autour d'un instant (menu Exporter), sans réencodage, avec leur télémétrie `.SRT` |
-| `ESAM_Compilation_<date>_<mission>_chapitres.txt` | Liste des chapitres au format YouTube (à coller dans la description) |
 
-## Vérifier la version
-
-Le badge en haut à droite de l'appli indique la version :
-- « v0.9 PC » sur fond bleu : l'appli passe par le programme du PC, et les deux sont à jour. Les calculs se font sur le PC.
-- « v0.9 PC » sur fond jaune : l'appli et le programme du PC n'ont pas la même version. Lancez `mettre-a-jour.ps1`.
-- « v0.9 » sans « PC » : mode navigateur, les calculs se font dans l'appareil qui affiche la page. C'est le cas de https://julok35.github.io/esam-rush/ et de toute ouverture sans passer par le PC.
-
-Le journal `derushage.log` indique aussi la version au démarrage du programme.
+Les rushs d'origine ne sont jamais modifiés.
 
 ## En cas de problème
 
-- L'appli affiche « PC injoignable » : le PC dort ou Tailscale est déconnecté.
-- Une préparation ou une vidéo échoue : le message reste affiché dans l'appli et dans la liste des interventions, le détail est dans `derushage.log`.
-- Si la copie finale vers le Drive échoue, la vidéo est conservée sur le PC dans le dossier de travail ; le message indique son emplacement.
-- Un calcul coupé par une mise en veille ou un redémarrage est signalé « interrompu » : relancez-le.
-- Rien ne se passe après un réveil : vérifiez dans le Planificateur de tâches que « ESAM Derushage » est en cours d'exécution.
+- **De petits blocs noirs apparaissent sur une vidéo** : la carte graphique de l'ordinateur est soupçonnée. Les vidéos de l'étape Réseaux sont calculées sans elle d'office ; pour la vidéo compilée, ouvrez « Réglages » dans la fenêtre de création et choisissez « Le processeur (plus lent) ». Le résultat indique « sans la carte graphique » quand c'est le cas.
+- **« Un fichier n'est plus lisible »** : le fichier a été déplacé, modifié, ou Drive ne l'a pas encore synchronisé. Rouvrez le dossier.
+- **Le calcul s'arrête ou n'avance plus** : l'onglet était en arrière-plan ou l'appareil s'est mis en veille. Relancez-le en gardant l'onglet affiché.
+- **Quelle version ?** Le badge en haut à droite l'indique. L'appli se met à jour toute seule : rechargez la page pour avoir la dernière.
 
 ## Commentaires internes
 
@@ -161,10 +87,7 @@ Un passage marqué sensible (visage, plaque) sans flou est rappelé en jaune ava
 
 ## Extraire des morceaux d'une vidéo compilée
 
-Pour reprendre quelques moments sans reparcourir tous les rushs, repartez de la vidéo compilée :
-
-- **Mode PC** : dans la liste des interventions, « Préparer la vidéo compilée pour en extraire des morceaux » (une fois), puis « Extraire des morceaux de la vidéo compilée ». Les marqueurs posés sur la vidéo compilée sont enregistrés à part : ceux des rushs et la fiche de l'intervention ne changent pas.
-- **Mode navigateur** : « Choisir les vidéos », puis le fichier `ESAM_Compilation_...mp4`.
+Pour reprendre quelques moments sans reparcourir tous les rushs, repartez de la vidéo compilée : sur l'accueil, « Choisir les vidéos », puis le fichier `ESAM_Compilation_...mp4`. Les marqueurs posés dessus sont gardés à part : ceux des rushs et la fiche de l'intervention ne changent pas.
 
 Marquez les morceaux à garder (Début, Fin), retouchez-les au besoin, puis « Créer les extraits » dans l'étape Compilation (ou « Extraits bruts » dans le menu Exporter). L'habillage est alors d'office sur « Aucun : extraits bruts » : ni carton de transition, ni heure incrustée, ni logo. La sortie est une seule vidéo (`ESAM_Extraits_...mp4`) ou un fichier par passage. Le même réglage « Habillage » existe à partir des rushs, pour sortir des passages bruts sans passer par une vidéo compilée.
 
@@ -181,7 +104,7 @@ L'image prend la forme choisie ; les séquences, le cadrage, les retouches et l'
 Tout se fait sur un seul écran : l'**image**, au format de la vidéo, montre le rendu final (cadrage, retouches, titre, logo, textes, flèches...) et c'est sur elle qu'on cadre et qu'on pose. Dessous, la **bande des séquences** (une case par séquence, la choisie en bleu, « Fin » pour le carton de fin) et la lecture. Six **outils** complètent : sur téléphone ils sont en bas, on en touche un pour l'ouvrir et on le retouche pour le fermer et agrandir l'image ; sur PC ils sont à droite, toujours ouverts.
 
 - **Lecture, Début et Fin** : la lecture part de l'instant affiché et continue jusqu'au bout du réel, avec la musique. La barre montre la séquence choisie, sa plage retenue en bleu et 10 s de marge de part et d'autre. « Début » et « Fin » coupent la séquence à l'instant affiché, ou l'allongent quand on est dans la marge (l'image est alors bordée de rouge), sans toucher au marqueur.
-- **Séquences** : « Passages à ajouter » liste les marqueurs qui ne sont pas encore dans le réel ; touchez-en un, ou « Tout ajouter » (annulable). Chaque séquence reprend le passage du marqueur (6 s autour d'un repère). Glissez la poignée d'une ligne pour changer l'ordre. La ligne choisie montre son **texte** (affiché sur l'image), les flèches, « Dupliquer » et la croix qui retire du réel. **Dupliquer** pose juste après une copie indépendante du même passage, avec sa propre plage, son cadrage, sa vitesse et son texte : par exemple une vue d'ensemble puis un gros plan du même moment. Les retouches (flous, flèches, ralentis) restent celles du passage, communes aux copies. **Photos** : en mode PC, celles du dossier de l'intervention et de son sous-dossier `Photos` ; en mode navigateur, celles choisies avec les vidéos, trouvées dans le dossier des rushs ou ajoutées par « Choisir des photos JPEG ».
+- **Séquences** : « Passages à ajouter » liste les marqueurs qui ne sont pas encore dans le réel ; touchez-en un, ou « Tout ajouter » (annulable). Chaque séquence reprend le passage du marqueur (6 s autour d'un repère). Glissez la poignée d'une ligne pour changer l'ordre. La ligne choisie montre son **texte** (affiché sur l'image), les flèches, « Dupliquer » et la croix qui retire du réel. **Dupliquer** pose juste après une copie indépendante du même passage, avec sa propre plage, son cadrage, sa vitesse et son texte : par exemple une vue d'ensemble puis un gros plan du même moment. Les retouches (flous, flèches, ralentis) restent celles du passage, communes aux copies. **Photos** : celles prises dans l'appli, trouvées dans le dossier des rushs (sous-dossier `Photos` compris), choisies avec les vidéos ou ajoutées par « Choisir des photos JPEG ».
 - **Cadrage** : « Suivre un sujet », puis touchez l'animal : le cadre le suit tout seul, d'un mouvement lissé, pendant toute la séquence. Entourez-le plutôt que de le toucher pour zoomer aussi dessus. Raccourci, quel que soit l'outil ouvert : deux touchers de suite (double-clic) sur l'animal. Si une flèche, un cercle ou un flou suit déjà ce sujet, « Comme flèche 1 » reprend sa trajectoire sans recalcul. Glissez ensuite l'image pour placer le sujet ailleurs dans le cadre ; « Arrêter ici » fige le cadre. À la main : glissez l'image, à l'arrêt (cadre fixe, ou mouvement entre deux instants) ou pendant la lecture en suivant l'animal du doigt. **Taille** : curseur, molette ou deux doigts, du zoom x4 à « Image entière » (le reste du format est rempli par la même image floutée). **Caméra**, quand plusieurs ont de l'image ; un cadre qui suivait un sujet est à refaire sur la nouvelle caméra.
 - **Éléments** : « Flèche », « Cercle » ou « Flou », puis touchez le sujet : l'élément le suit tout seul. Ce sont les retouches du passage (voir plus haut) : elles valent aussi pour la vidéo compilée. « Fixe à l'écran » en fait un élément de cette séquence du réel seulement ; « Suit le sujet » fait l'inverse. « Texte » et « Cadre » se posent au moment affiché, fixes à l'écran, avec un début (« Commencer ici ») et une durée. Sur une photo, tout est fixe. Touchez un élément, sur l'image ou dans la liste, pour le régler : taille (rond bleu, molette ou curseur), orientation (rond blanc), couleur ; « Terminé » le relâche. Le **texte de la séquence** s'affiche toute la séquence, ou 3, 5 ou 8 s.
 - **Vitesse** : accéléré de toute la séquence (réel seulement), et ralenti ou accéléré à partir de l'instant affiché, jusqu'au changement suivant (toutes les vidéos du passage). Pour une photo, l'outil s'appelle **Durée** : 2 à 8 s, avec un zoom lent qu'on peut couper.
@@ -191,11 +114,11 @@ Tout se fait sur un seul écran : l'**image**, au format de la vidéo, montre le
 - **Même place sur toutes les séquences** : les textes des séquences partagent une seule place, une taille et une couleur. « Place propre à cette séquence » détache l'un d'eux.
 - **Clavier (PC)** : Espace lecture, Flèches 1 s (avec Maj : 5 s), I début, O fin, Page préc. et Page suiv. séquence précédente ou suivante, Suppr retire l'élément choisi ; l'image une fois touchée (ou atteinte par Tab) : Flèches déplacent l'image dans le cadre ou l'élément choisi, + et - la taille, Entrée choisit l'élément suivant (ou vise le centre), Échap relâche.
 
-**Créer le réel** ou **Créer la story** (en 9:16), **Créer la vidéo LinkedIn** (en 4:5 ou 1:1), en bas de l'écran : le PC calcule à partir des rushs d'origine. Une séquence marquée sensible (visage, plaque, animal blessé, lieu) porte une pastille jaune dans la liste et dans la bande ; si elle n'a aucun flou, un rappel s'affiche au-dessus des boutons. Le rappel n'empêche pas de créer la vidéo. La story est découpée en morceaux de 60 s maximum, de préférence entre deux séquences (le bouton devient alors « Créer 3 stories », par exemple).
+**Créer le réel** ou **Créer la story** (en 9:16), **Créer la vidéo LinkedIn** (en 4:5 ou 1:1), en bas de l'écran : le calcul part des rushs d'origine. Une séquence marquée sensible (visage, plaque, animal blessé, lieu) porte une pastille jaune dans la liste et dans la bande ; si elle n'a aucun flou, un rappel s'affiche au-dessus des boutons. Le rappel n'empêche pas de créer la vidéo. La story est découpée en morceaux de 60 s maximum, de préférence entre deux séquences (le bouton devient alors « Créer 3 stories », par exemple).
 
 Par défaut, les textes et le logo sont placés à l'écart du bas de l'image et du bord droit, où Instagram affiche la légende et ses boutons. Le réglage du réel est enregistré avec la fiche. Musique : uniquement une musique libre de droits ou dont l'ESAM a les droits ; sinon, publiez sans musique et ajoutez-la dans Instagram ou Facebook.
 
-En mode navigateur, le son est encodé en AAC sur la plupart des ordinateurs et téléphones ; si le navigateur ne propose que l'Opus, l'appli le signale, et le mode PC reste la voie sûre.
+Les cinq dernières musiques sont gardées dans le navigateur : elles reviennent quand vous rouvrez l'intervention sur le même appareil. Le son est encodé en AAC sur la plupart des ordinateurs et téléphones ; si le navigateur ne propose que l'Opus, l'appli le signale : Instagram peut alors refuser le fichier, refaites le calcul avec Chrome ou Edge sous Windows ou macOS.
 
 ## Exporter : vidéos, liste des plans, fiche
 
@@ -203,8 +126,8 @@ Le bouton **Exporter**, en haut de l'écran dans toutes les étapes, déplie la 
 
 - **Vidéo compilée** et **Extraits bruts** : ouvrent le même calcul que le bouton de l'étape Compilation (habillage avec cartons, heure et logo, ou aucun) ;
 - **Réel ou story** (format 9:16) ou **Vidéo LinkedIn** (4:5 ou 1:1), selon le format choisi dans l'étape Réseaux, qui s'affiche derrière le calcul ; « Ouvrir Réseaux » tant que le montage est vide ;
-- **Liste des plans** : un texte Markdown pensé pour être collé dans une conversation avec Claude afin de bâtir un storyboard. En tête, l'intervention, la date et la durée totale ; puis, pour chaque plan, son heure de début et de fin, sa durée, la caméra compilée, son nom, ses thèmes, son intérêt, sa sensibilité, « Ce qu'on voit » et le texte du carton ; enfin l'ordre du montage réseaux s'il existe (plans, plages, vitesses, textes). « Copier » le met dans le presse-papiers ; « Télécharger .md » le télécharge et, en mode PC ou avec le dossier des rushs ouvert, l'enregistre aussi dans le dossier de l'intervention (`ESAM_Plans_<date>_<mission>.md`). La liste peut sortir de l'ESAM : les commentaires internes n'y figurent que si « Inclure les commentaires internes » est coché ;
-- **Fiche de dérushage** : la fiche complète, commentaires internes compris, à garder à l'ESAM (« Exporter la fiche », seul bouton de la fiche dans l'appli ; « Reprendre une fiche » reste dans l'étape Compilation en mode navigateur).
+- **Liste des plans** : un texte Markdown pensé pour être collé dans une conversation avec Claude afin de bâtir un storyboard. En tête, l'intervention, la date et la durée totale ; puis, pour chaque plan, son heure de début et de fin, sa durée, la caméra compilée, son nom, ses thèmes, son intérêt, sa sensibilité, « Ce qu'on voit » et le texte du carton ; enfin l'ordre du montage réseaux s'il existe (plans, plages, vitesses, textes). « Copier » le met dans le presse-papiers ; « Télécharger .md » le télécharge et, avec le dossier des rushs ouvert, l'y enregistre aussi (`ESAM_Plans_<date>_<mission>.md`). La liste peut sortir de l'ESAM : les commentaires internes n'y figurent que si « Inclure les commentaires internes » est coché ;
+- **Fiche de dérushage** : la fiche complète, commentaires internes compris, à garder à l'ESAM (« Exporter la fiche », seul bouton de la fiche dans l'appli ; « Reprendre une fiche » est dans l'étape Compilation).
 
 ## Découper les rushs bruts autour d'un instant
 
@@ -215,18 +138,18 @@ Pour envoyer à quelqu'un les rushs d'origine d'un moment précis (par exemple l
 3. La liste montre chaque piste (grand angle, zoom, thermique, écran, téléphones) avec sa **taille exacte**, la télémétrie `.SRT`, et le **total**. Décochez une piste pour l'écarter : le total suit.
 4. Choisissez de **garder** ou de **retirer** les métadonnées d'origine, puis « Découper ».
 
-Ce qui est écrit : un fichier par rush, dans le sous-dossier `ESAM_Rushs_<date>_<mission>_<début>-<fin>` de l'intervention (mode PC, ou dossier des rushs ouvert dans Chrome ou Edge) ; sans dossier (téléphone), les fichiers sont téléchargés un par un. L'image et le son sont recopiés tels quels, sans réencodage : la qualité est celle du drone et l'opération prend quelques secondes.
+Ce qui est écrit : un fichier par rush, dans le sous-dossier `ESAM_Rushs_<date>_<mission>_<début>-<fin>` du dossier des rushs ouvert dans Chrome ou Edge ; sans dossier (téléphone), les fichiers sont téléchargés un par un. L'image et le son sont recopiés tels quels, sans réencodage : la qualité est celle du drone et l'opération prend quelques secondes.
 
 - La coupe part de l'**image clé** qui précède le début demandé : le fichier peut commencer une à quelques secondes plus tôt que prévu (la durée réelle est affichée sous chaque piste).
 - Un fichier DJI découpé garde un nom DJI, dont l'heure avance jusqu'au début de la coupe : rouvert dans l'outil, il reste calé sur l'heure réelle. Un autre fichier reçoit le suffixe `_extrait_HHMMSS`.
-- La télémétrie `.SRT` du même nom que la vidéo est découpée sur la même période et ses temps repartent de zéro. En mode navigateur, choisissez les `.SRT` en même temps que les vidéos (ou ouvrez le dossier).
+- La télémétrie `.SRT` du même nom que la vidéo est découpée sur la même période et ses temps repartent de zéro. Sans ouvrir le dossier, choisissez les `.SRT` en même temps que les vidéos.
 - **Garder** les métadonnées : toutes les pistes du fichier (dont les données du drone) et ses informations sont conservées, la date est avancée du début de la coupe. **Retirer** : seuls l'image et le son restent ; date, appareil, position GPS et pistes de données sont supprimés. La télémétrie `.SRT` contient la position GPS : décochez-la si elle ne doit pas partir.
 - Un enregistrement « fragmenté » (certaines captures d'écran) ne peut pas être découpé ainsi : la piste est signalée et les autres sont découpées.
 - Les sites qui reçoivent des vidéos limitent souvent la taille par fichier : si une piste dépasse, réduisez les minutes ou passez par un lien Drive vers le sous-dossier.
 
 ## Voir le résultat dans l'étape Compilation
 
-Chaque carte de plan montre ce que la vidéo compilée affichera : le carton (l'écran de titre avec le nom du passage, ses heures, la caméra et le texte du carton, tel qu'il sera dans la vidéo), puis l'image du plan avec ses retouches (couleurs, flous, flèches et cercles) sur la caméra retenue. À la souris, survolez l'image du plan : elle fait défiler la séquence image par image en suivant le pointeur, vitesses comprises. Sur téléphone, le début, le milieu et la fin du plan sont côte à côte. Les miniatures suivent le nom, le texte du carton, l'habillage (sans habillage, pas de carton), le format et la marge choisis avant le calcul ; elles sont faites à partir des vignettes de la timeline ; seul le survol à la souris relit la vidéo (proxy sur le PC), pour montrer l'image exacte sous le pointeur.
+Chaque carte de plan montre ce que la vidéo compilée affichera : le carton (l'écran de titre avec le nom du passage, ses heures, la caméra et le texte du carton, tel qu'il sera dans la vidéo), puis l'image du plan avec ses retouches (couleurs, flous, flèches et cercles) sur la caméra retenue. À la souris, survolez l'image du plan : elle fait défiler la séquence image par image en suivant le pointeur, vitesses comprises. Sur téléphone, le début, le milieu et la fin du plan sont côte à côte. Les miniatures suivent le nom, le texte du carton, l'habillage (sans habillage, pas de carton), le format et la marge choisis avant le calcul ; elles sont faites à partir des vignettes de la timeline ; seul le survol à la souris relit la vidéo, pour montrer l'image exacte sous le pointeur.
 
 ## Choisir la caméra de chaque passage
 
@@ -239,19 +162,19 @@ Le bandeau indique toujours la caméra réellement compilée (« compilée en zo
 
 ## Limites connues
 
-- Les chapitres inscrits dans la vidéo sont lus par VLC, QuickTime et la plupart des lecteurs, mais pas par l'aperçu de Google Drive, dont le panneau « Chapitres » est généré par Gemini. Ils ne sont produits qu'en mode PC.
-
-- L'heure n'est pas incrustée sur la vidéo compilée par le PC (elle figure sur les cartons).
+- Les chapitres inscrits dans la vidéo sont lus par VLC, QuickTime et la plupart des lecteurs, mais pas par l'aperçu de Google Drive, dont le panneau « Chapitres » est généré par Gemini.
+- Un calcul demande de garder l'onglet ouvert, et dépend de la puissance de l'appareil : pour une longue vidéo en 4K, préférez un ordinateur.
 - Le suivi automatique retrouve un motif d'une image à la suivante : il décroche si le sujet reste longtemps masqué (sous des arbres), change brusquement d'aspect ou sort de l'image, et une zone uniforme (neige, ciel) ne se suit pas. Il ne reconnaît ni les animaux ni les visages : c'est à vous de montrer le sujet et de relire le passage avant publication.
 - Un ralenti répète les images des rushs (30 images par seconde) : à x0,25 le mouvement est saccadé.
 - Le son n'est pas conservé dans la vidéo compilée.
-- La lecture à x16 dépend du débit montant de la connexion de la maison ; si l'image saccade, préférez x8 (appui long ou clic droit sur x16 pour choisir la vitesse).
+- La lecture à x16 dépend de l'appareil ; si l'image saccade, préférez x8 (appui long ou clic droit sur x16 pour choisir la vitesse).
 
 ## Changelog
 
 | Version | Date | Changement |
 |---|---|---|
-| 0.29 | 2026-12-23 | Mode navigateur : réels, stories et vidéos LinkedIn encodés sans la carte graphique quand le navigateur le permet, pour éviter les petits blocs noirs vus sur une vidéo publiée ; le calcul peut être plus long. |
+| 0.30 | 2026-12-23 | L'appli web fait désormais tout : le programme du PC est supprimé. Vidéo compilée : chapitres, titre dans le fichier, lecture qui démarre plus vite une fois en ligne, et choix « Calcul des images par » (carte graphique ou processeur) contre les petits blocs noirs. Dossier ouvert : rien ne se perd en quittant juste après une modification, la version la plus récente est reprise entre la fiche et le navigateur, les photos vont dans `Photos`. Réseaux : la musique est retrouvée en rouvrant l'intervention. Corrigé : photos et musique d'une intervention restaient dans la suivante. |
+| 0.29 | 2026-12-23 | Réels, stories et vidéos LinkedIn encodés sans la carte graphique quand le navigateur le permet, pour éviter les petits blocs noirs vus sur une vidéo publiée ; le calcul peut être plus long. |
 | 0.28 | 2026-12-22 | Mode PC : réglages `carte_graphique_compilation` et `carte_graphique_reseaux` pour encoder par le processeur. |
 | 0.27 | 2026-12-22 | Mode PC à plusieurs : l'appli prévient quand l'intervention est ouverte ou vient d'être modifiée sur un autre appareil, n'écrase plus le travail de l'autre et laisse choisir la version à garder. Corrigé : revenir à la liste dans la seconde qui suivait une modification pouvait effacer les marqueurs de l'intervention. |
 | 0.26 | 2026-12-22 | Suivi automatique : une flèche, un cercle ou un flou posé d'un toucher sur un sujet le suit tout seul ; le cadre du réel aussi (« Suivre un sujet », ou deux touchers sur l'animal). Réseaux refait en un seul écran : l'image toujours visible, six outils au lieu de deux volets et de sections repliées, Début et Fin sous l'image, ordre des séquences à la poignée, flous et flèches directement sur l'image. |

@@ -1,10 +1,11 @@
-"""Test de l'étape Réseaux en mode navigateur : vidéo LinkedIn calculée sans serveur, par WebCodecs.
+"""Test du calcul sans carte graphique (petits blocs noirs) : vidéo LinkedIn et vidéo compilée.
 
-Usage : python tests/test_reel_navigateur.py      (moins d'une minute)
+Usage : python tests/test_reel_navigateur.py      (une minute)
 Prérequis : ffmpeg, playwright (pip install playwright ; playwright install chromium).
 Un rush très détaillé et sans aucun noir (type éboulis) est monté en 4:5 : l'encodeur logiciel doit être choisi (blocs noirs
 de la carte graphique), le décodage logiciel aussi, aucun pixel noir ne doit apparaître hors du logo et du texte, et un encodeur
-logiciel en échec doit laisser la place à celui du navigateur. Une machine sans carte graphique ne reproduit pas les blocs noirs eux-mêmes.
+logiciel en échec doit laisser la place à celui du navigateur. Même chose pour la vidéo compilée en 1080p, où l'on peut
+aussi choisir la carte graphique. Une machine sans carte graphique ne reproduit pas les blocs noirs eux-mêmes.
 """
 import asyncio, json, subprocess, sys, tempfile, time
 from pathlib import Path
@@ -41,12 +42,24 @@ async def monter(p, tmp, video, panne):
     d = await dl.value; out = tmp / (("panne_" if panne else "") + d.suggested_filename); await d.save_as(str(out))
     await pg.screenshot(path=str(tmp / "n1.png")); assert not erreurs, erreurs
     assert decs and ("prefer-software" in decs) != panne, decs      # en panne, le calcul s'arrête avant de décoder puis reprend sans contrainte
-    await b.close(); return out, cfgs
+    # vidéo compilée des mêmes images : processeur d'office en 1080p, repli en cas de panne, choix de la carte graphique respecté et retenu
+    await pg.click("#cmpClose2"); await pg.click("#tabSum"); comp = []
+    for carte in (False, True):
+        await pg.click("#cmpOpen"); await pg.wait_for_timeout(300)
+        if carte: await pg.click("#cmpBack"); await pg.click("#cmpOptsSum"); await pg.click('#cmpSoft [data-k="0"]'); await pg.screenshot(path=str(tmp / "n2_reglages.png"))
+        await pg.evaluate("() => { window.CFGS = []; window.DECS = []; }"); await pg.click("#cmpGo"); await pg.wait_for_selector("#cmpDone:not([hidden])", timeout=120000)
+        cfgs3 = await pg.evaluate("CFGS"); decs3 = await pg.evaluate("DECS"); info = await pg.inner_text("#cmpInfo"); print("compilée,", "carte :" if carte else "d'office :", cfgs3, decs3, "|", info[:100])
+        doux = not (panne or carte); assert ("sans la carte graphique" in info) == doux and "[" not in info and cfgs3[-1].endswith("prefer-software") == doux, (cfgs3, info)
+        assert ("prefer-software" in decs3) == doux and (carte or cfgs3[0].endswith("prefer-software")), (cfgs3, decs3)
+        async with pg.expect_download() as dl: await pg.click("#cmpSave")
+        d = await dl.value; f = tmp / f"{int(panne)}{int(carte)}_{d.suggested_filename}"; await d.save_as(str(f)); comp.append(f); await pg.click("#cmpClose2")
+    assert await pg.evaluate("localStorage.getItem('esam-calcul')") == "carte" and not erreurs, erreurs
+    await b.close(); return out, cfgs, comp
 
 async def navigateur(tmp, video):
     from playwright.async_api import async_playwright
     async with async_playwright() as p:
-        (out, cfgs), (out2, cfgs2) = await asyncio.gather(monter(p, tmp, video, False), monter(p, tmp, video, True))
+        (out, cfgs, comp), (out2, cfgs2, comp2) = await asyncio.gather(monter(p, tmp, video, False), monter(p, tmp, video, True))
     assert cfgs == ["avc1.640028 prefer-software"], cfgs
     assert cfgs2[0].endswith("prefer-software") and cfgs2[-1].endswith(" -"), cfgs2
     W, H = 1080, 1350
@@ -59,7 +72,11 @@ async def navigateur(tmp, video):
             bas = im[W * H * 6 // 10:]; noirs = sum(bas.count(v) for v in range(32))
             assert noirs == 0, (f.name, k, noirs)
         assert max(gris(f, W, H)[-1][W * H * 9 // 10:W * H * 9 // 10 + W]) < 64, "le contrôle ne voit pas le noir du carton de fin"
-    print("aucun bloc noir :", out.name)
+    for f in comp + comp2:      # ouverture (3 s) et carton (3 s), puis le passage ; ni l'heure ni le logo ne sont dans la bande contrôlée
+        ims = gris(f, 1920, 1080)[14:19]; assert len(ims) == 5, (f.name, len(ims))
+        for k, im in enumerate(ims):
+            bas = im[1920 * 400:1920 * 800]; noirs = sum(bas.count(v) for v in range(24)); assert noirs == 0, (f.name, k, noirs)
+    print("aucun bloc noir :", out.name, "et", comp[0].name)
 
 def main():
     tmp = Path(tempfile.mkdtemp(prefix="esam_reel_nav_")); video = tmp / "DJI_20260912143005_0001_W.MP4"

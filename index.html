@@ -11,7 +11,7 @@
 @font-face{font-family:Montserrat;font-style:normal;font-weight:400 700;font-display:swap;src:url(vendor/montserrat-latin.woff2) format("woff2")}
 /* Charte ESAM : polices Anton (titres) et Montserrat (texte), couleurs en variables ci-dessous.
    Organisation : base, en-tête, boutons, accueil, lecteur, timeline, sommaire, fiche de marqueur,
-   dialogue de calcul, menu Exporter, mode PC, réel ; les règles pour écran large sont regroupées à la fin
+   dialogue de calcul, menu Exporter, réel ; les règles pour écran large sont regroupées à la fin
    de chaque partie dans un seul bloc @media (min-width:1100px). */
 :root{
   --lh:46px; --ink:#171618; --onblue:#171618; --bg:#FFFFFF; --blue:#A8C8FB; --yellow:#F9DD10; --paleyellow:#FEF6C8;
@@ -58,9 +58,7 @@ body.loaded .top .ttl{display:none}
 .tab .n{display:inline-block;min-width:22px;padding:0 6px;border-radius:11px;background:var(--blue);color:var(--onblue);font-size:12px;margin-left:6px}
 .ver{flex:none;position:relative;border:1px solid var(--line);background:var(--soft);color:var(--muted);border-radius:14px;padding:2px 9px;font-size:12px;font-weight:700;white-space:nowrap;min-height:28px}
 .ver::after{content:"";position:absolute;inset:-8px -3px}          /* zone de toucher de 44 px autour de la pastille */
-.ver.pc{background:var(--blue);color:var(--onblue);border-color:var(--onblue)}
-.ver.warn{background:var(--yellow);color:var(--onblue);border-color:var(--onblue)}
-/* retour à la liste des interventions (mode PC) ou à l'accueil (navigateur) : logo, chevron et libellé */
+/* retour à l'accueil : logo, chevron et libellé */
 .home{display:flex;align-items:center;gap:6px;flex:none;border:0;background:none;padding:0 6px 0 0;min-height:44px;border-radius:10px;color:var(--ink)}
 .home[disabled]{cursor:default}
 .home .chev,.home .homel{display:none}
@@ -396,7 +394,6 @@ details.tracks summary{padding:12px 0;font-weight:600;cursor:pointer}
 .sumhead{padding:12px 16px;display:flex;flex-direction:column;gap:10px}
 .sumgo{width:100%}
 .sumfiche .btn{flex:1}
-body.srv .sumfiche{display:none}             /* mode PC : la fiche se reprend d'elle-même, rien à proposer ici */
 .sumaut{display:flex;align-items:center;gap:10px}
 .sumaut label{flex:none;font-weight:700;font-size:13px}
 .sumaut .field{flex:1;min-width:0;padding:8px 12px}
@@ -454,12 +451,6 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
 .adj span{min-width:64px;font-weight:700;font-variant-numeric:tabular-nums}
 .sheetbtns{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
 .sheetbtns .grow{flex:1}
-/* intervention modifiée sur un autre appareil : choix de la version à garder */
-.cftxt{margin:6px 0 0;font-size:15px;line-height:1.5;max-width:60ch}
-.cfnb{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 0}
-.cfnb dt{font-size:13px;color:var(--muted)}
-.cfnb dd{margin:0;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums}
-#conflit .sheetbtns .btn{white-space:nowrap}
 .helpin h4{font-weight:700;font-size:15px;margin:16px 0 4px}
 .helpin ul{margin:0;padding-left:18px;font-size:14px;max-width:68ch}
 .helpin li{margin:4px 0}
@@ -554,33 +545,8 @@ body.loaded .helpb{margin-left:0}
 /* téléphone : retour, Exporter, Aide et version tiennent sur la première rangée de l'en-tête */
 @media (max-width:479px){
   .xbtn>svg:first-child{display:none} .xbtn{padding:0 6px 0 10px}
-  body.srv.loaded .home .homel{display:none}      /* « Interventions » : le chevron et le logo suffisent (nom accessible et info-bulle gardés) */
 }
 @media (max-width:379px){ body.loaded .home .homel{display:none} }
-
-/* ---------- mode PC : liste des interventions ---------- */
-body.srv .empty{max-width:760px}
-.srvh{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:0 0 6px}
-.srvh h2{font-family:Anton,Impact,sans-serif;font-weight:400;line-height:1.1;font-size:40px;margin:0}
-.srvh .field{flex:1 1 220px;max-width:360px}
-.srvlead{margin:0 0 16px}
-.srvst{margin-top:18px;font-size:13px;color:var(--muted)}
-.srvst summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:44px}
-.srvst p{margin:0}
-@media (min-width:1100px){
-  body.srv .empty{max-width:1280px}
-  body.srv .ivlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr))}
-}
-body.srv label[for="fileIn"], body.srv label[for="mdIn"]{display:none!important}
-.ivlist{display:flex;flex-direction:column;gap:10px}
-.iv{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center}
-.iv .nm{font-family:Anton,Impact,sans-serif;font-size:22px;line-height:1.15}
-.iv .mt{font-size:13px;color:var(--muted);grid-column:1}
-.iv .acts{grid-row:1 / span 2;grid-column:2;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-.iv .prog{grid-column:1 / -1}
-.iv .prog .bar{margin:4px 0 2px}
-.iv .prog small{font-size:12px;font-weight:600}
-.iv .ok{color:var(--muted);font-size:12px;font-weight:700}
 
 /* ---------- réseaux : réel, story, vidéo LinkedIn ----------
    Un seul écran, à la hauteur de la fenêtre : l'image au format de sortie (le rendu final, sur lequel on cadre et on pose),
@@ -815,7 +781,6 @@ dialog.sheet.fx{max-width:1180px;height:96vh;height:96dvh;max-height:96vh;max-he
 .cmplist li{display:flex;align-items:center}
 .cmplist li label{flex:1;min-width:0}
 .cmplist li .btn{flex:none;margin-right:8px}
-.iv .ivx{grid-column:1 / -1}
 @media (min-width:1100px){
   /* sur PC, le dialogue prend presque tout l'écran : l'image est limitée par la largeur de sa colonne, pas par la hauteur */
   dialog.sheet.fx{max-width:min(1640px, calc(100vw - 32px))}
@@ -846,7 +811,7 @@ dialog.sheet.fx{max-width:1180px;height:96vh;height:96dvh;max-height:96vh;max-he
   :root:not([data-theme="light"]){ --ctl:#74767d; --press:rgba(241,242,244,.16); --hover:rgba(241,242,244,.08); --fillbd:transparent; --dlgedge:1px solid var(--ctl); --dlgshadow:none; --red:#FF5558; --pressinv:rgba(23,22,24,.16); }
 }
 :root[data-theme="dark"]{ --ctl:#74767d; --press:rgba(241,242,244,.16); --hover:rgba(241,242,244,.08); --fillbd:transparent; --dlgedge:1px solid var(--ctl); --dlgshadow:none; --red:#FF5558; --pressinv:rgba(23,22,24,.16); }
-/* défilement : pas de rebond ni de rechargement par tirage de la page (en mode navigateur, recharger perd les fichiers
+/* défilement : pas de rebond ni de rechargement par tirage de la page (recharger perd les fichiers
    choisis) ; un dialogue ouvert bloque le défilement de la page derrière lui */
 html{overscroll-behavior-y:none}
 dialog,.cmplist,.vside,.fxside{overscroll-behavior:contain}
@@ -861,8 +826,7 @@ dialog,.cmplist,.vside,.fxside{overscroll-behavior:contain}
 /* bord des contrôles (les états pressés, à faire et désactivés gardent leur propre bord) */
 .namesel,.camsel,.ver,.spdpop button,.rlist .ib{border-color:var(--ctl)}
 /* pastilles pleines : bord encre en clair, aucun en sombre */
-.btn.primary,.chip[aria-pressed="true"],.chip.s[aria-pressed="true"],.spd[aria-pressed="true"],.spdpop button[aria-pressed="true"],.mb:not(.pt),.inwin.on,.ver.pc,.ver.warn{border-color:var(--fillbd)}
-/* dialogues : bord et ombre, pour qu'ils se détachent de la page assombrie en thème sombre */
+.btn.primary,.chip[aria-pressed="true"],.chip.s[aria-pressed="true"],.spd[aria-pressed="true"],.spdpop button[aria-pressed="true"],.mb:not(.pt),.inwin.on,.ver.pc,/* dialogues : bord et ombre, pour qu'ils se détachent de la page assombrie en thème sombre */
 dialog.sheet{border:var(--dlgedge);box-shadow:var(--dlgshadow)}
 /* heure secondaire sur la vidéo : lisible sur toute image (voile sombre et ombre) */
 .ovclock .clocksub{font-size:12px;color:var(--onstage);opacity:.85;text-shadow:0 1px 2px rgba(0,0,0,.7)}
@@ -937,16 +901,6 @@ dialog.sheet{border:var(--dlgedge);box-shadow:var(--dlgshadow)}
     <p class="hint" id="dirHint" hidden>Avec « Ouvrir le dossier des rushs », toutes les vidéos et photos du dossier (sous-dossiers compris) sont importées, la fiche de dérushage est enregistrée automatiquement dans ce dossier à chaque modification et reprise à la prochaine ouverture, et les vidéos produites y sont écrites.</p>
     <p class="hint">Les vidéos restent sur votre appareil, rien n'est envoyé. Vos marqueurs sont aussi gardés dans ce navigateur et reviennent si vous rouvrez les mêmes fichiers.</p>
     </div>
-    </div>
-    <div id="srvBox" hidden>
-      <div class="srvh">
-        <h2>Interventions</h2>
-        <input class="field" id="ivFilter" type="search" placeholder="Filtrer par nom ou date" aria-label="Filtrer les interventions" autocomplete="off" hidden>
-      </div>
-      <p class="hint srvlead" id="srvLead">Une intervention par dossier du Drive. « Préparer » crée sur le PC une copie légère de chaque vidéo pour la lecture à distance ; les fichiers d'origine ne sont pas modifiés.</p>
-      <p class="hint miss" id="srvInfo" hidden></p>
-      <div id="ivList" class="ivlist"></div>
-      <details class="srvst" id="srvSt" hidden><summary id="srvStSum">État du PC</summary><p id="srvTech"></p></details>
     </div>
   </section>
 
@@ -1194,19 +1148,6 @@ dialog.sheet{border:var(--dlgedge);box-shadow:var(--dlgshadow)}
   </form>
 </dialog>
 
-<dialog class="sheet" id="conflit" aria-labelledby="cfTitle" aria-describedby="cfTxt">
-  <div class="sheetin">
-    <h3 id="cfTitle">Modifiée ailleurs</h3>
-    <p class="cftxt" id="cfTxt"></p>
-    <dl class="cfnb" id="cfNb" hidden><div><dt>Ici</dt><dd id="cfIci"></dd></div><div><dt>Sur le PC</dt><dd id="cfPc"></dd></div></dl>
-    <div class="sheetbtns">
-      <button type="button" class="btn ghost" id="cfLater">Plus tard</button>
-      <button type="button" class="btn ghost grow" id="cfMine">Garder ma version</button>
-      <button type="button" class="btn primary grow" id="cfLoad"></button>
-    </div>
-  </div>
-</dialog>
-
 <dialog class="sheet" id="fallback" aria-labelledby="fbTitle">
   <div class="sheetin">
     <h3 id="fbTitle">Copier la fiche</h3>
@@ -1253,7 +1194,7 @@ dialog.sheet{border:var(--dlgedge);box-shadow:var(--dlgshadow)}
     </ul>
     <h4>Exporter</h4>
     <ul><li>Le bouton <b>Exporter</b>, en haut de chaque étape, déplie la liste des sorties avec leur durée : <b>Vidéo compilée</b> et <b>Extraits bruts</b> ouvrent le même calcul que l'étape Compilation ; <b>Réel</b>, <b>Story</b> ou la vidéo LinkedIn (selon le format) se lancent depuis l'étape Réseaux ; <b>Fiche de dérushage</b> (tout, commentaires internes compris, à garder à l'ESAM). <kbd>Échap</kbd> ou un appui à côté referme la liste.</li>
-      <li><b>Liste des plans</b> : un texte à coller dans une conversation avec Claude pour bâtir un storyboard (<b>Copier</b>), ou un fichier .md (en mode PC ou dossier ouvert, il est aussi enregistré dans le dossier de l'intervention). Elle peut sortir de l'ESAM : les commentaires internes n'y figurent que si la case est cochée.</li>
+      <li><b>Liste des plans</b> : un texte à coller dans une conversation avec Claude pour bâtir un storyboard (<b>Copier</b>), ou un fichier .md (si le dossier des rushs est ouvert, il y est aussi enregistré). Elle peut sortir de l'ESAM : les commentaires internes n'y figurent que si la case est cochée.</li>
       <li><b>Rushs bruts découpés</b> (dernière ligne) : les rushs d'origine autour d'un instant, la tête de lecture ou un marqueur, avec tant de minutes avant et après, sur toutes les pistes à la fois et leur télémétrie .SRT. La taille exacte de chaque piste et le total s'affichent avant de lancer. Rien n'est réencodé ; les métadonnées d'origine (date, appareil, position GPS) se gardent ou se retirent. La coupe part de l'image clé qui précède le début demandé.</li></ul>
     <h4>Revenir</h4>
     <ul><li id="helpHome">Le logo en haut à gauche ramène à l'accueil. Vos marqueurs restent gardés dans ce navigateur.</li></ul>
@@ -1354,7 +1295,7 @@ dialog.sheet{border:var(--dlgedge);box-shadow:var(--dlgshadow)}
 <script>
 (function(){
 "use strict";
-const APP_VERSION = "0.29";
+const APP_VERSION = "0.30";
 const LENS = {W:"Grand angle", Z:"Zoom", T:"Thermique", V:"Visible", S:"Écran", N:"Nuit"};
 const ORDER = ["S","W","Z","T","V","N"];        // ordre d'affichage des pistes : l'écran de la radiocommande en premier
 const CAM_PRIO = ["W","Z","T","V","N","S"];     // caméra prise par défaut quand le choix du passage n'a pas d'image (compilation, réel, photo)
@@ -1421,7 +1362,7 @@ function drawRot(ctx, src, rot, x, y, w, h){
 }
 let toastT = 0;
 /* un dialogue ouvert recouvre la page : le toast se range dans le dialogue du dessus, et revient quand il se ferme */
-const DIALOGS = ["conflit","fx","cmp","sheet","help","fallback"];
+const DIALOGS = ["fx","cmp","sheet","help","fallback"];
 function toastHost(){ const t = $("toast"), host = DIALOGS.map($).find(d => d && d.open) || document.body; if(t.parentNode !== host) host.appendChild(t); }
 DIALOGS.forEach(id => { $(id).addEventListener("close", toastHost); });
 /* toast(message, libellé, action) : 8 s quand il porte une action (Annuler), 2,6 s sinon.
@@ -1464,13 +1405,12 @@ function persist(){
   const txt = etatTxt(); if(txt !== S.last){ if(!ficheBusy) S.maj = Date.now(); S.last = txt; }
   storeEtat();
   scheduleFiche();
-  BACKEND.saveState();
 }
 /* ---------- fiche : enregistrement automatique ----------
-   La fiche Markdown (buildMarkdown) est écrite 1,5 s après chaque modification, sur le PC (api/fiche) ou dans le dossier
-   des rushs (showDirectoryPicker). Une seule version de fiche par séance : S.verBumped. */
+   La fiche Markdown (buildMarkdown) est écrite 1,5 s après chaque modification dans le dossier des rushs
+   (showDirectoryPicker), quand il est ouvert. Une seule version de fiche par séance : S.verBumped. */
 let ficheT = 0, ficheBusy = false, ficheQ = Promise.resolve();       // ficheQ : écritures dans le dossier, l'une après l'autre
-/* nom d'un fichier produit : ESAM_<prefixe>_<date du vol>[_<intervention>]<suffixe> (même règle que server.py) */
+/* nom d'un fichier produit : ESAM_<prefixe>_<date du vol>[_<intervention>]<suffixe> */
 function outName(prefix, suffix){
   const pd = prodSource() ? /_(\d{4}-\d{2}-\d{2})/.exec(S.clips[0].name) : null;       // extraits d'une vidéo compilée : la date du vol est dans son nom
   return `ESAM_${prefix}_${pd ? pd[1] : isoDay(S.real ? new Date(S.base*1000) : new Date())}${S.meta.intervention ? `_${slug(S.meta.intervention)}` : ""}${suffix || ""}`;
@@ -1478,29 +1418,24 @@ function outName(prefix, suffix){
 /* nom de l'intervention repris du nom d'une vidéo produite : ESAM_Compilation_2026-09-12_Chien_egare.mp4 donne « Chien egare » */
 function prodMission(name){ const m = /^ESAM_[A-Za-z]+_\d{4}-\d{2}-\d{2}_(.+?)(?:_vertical|_carre|_\d+sur\d+|_\d\d(?:_[A-Za-z0-9_]*)?)?\.[A-Za-z0-9]+$/.exec(name); return m ? clean(m[1].replace(/_/g, " ")) : ""; }
 function ficheName(){ return outName("Derushage", ".md"); }
-function autoTarget(){ return pcOpen() ? (SRVS ? null : "pc") : (S.dirHandle ? "dir" : null); }      // pas de fiche pour des extraits : celle des rushs reste la seule
 function scheduleFiche(){
-  if(ficheBusy || !autoTarget() || !S.clips.length || SAVE.conf) return;
+  if(ficheBusy || !S.dirHandle || !S.clips.length) return;
   clearTimeout(ficheT); ficheT = setTimeout(() => { writeFiche(false); }, 1500);
   if(!SAVE.err) setSave("Fiche : enregistrement en attente...", false, "Enregistrement...");
 }
 /* indicateur d'enregistrement de l'en-tête : message court, détail au toucher (toast).
-   setSave(détail, erreur, court) pour la fiche ; SAVE.etat garde un échec d'etat.json (mode PC) affiché tant qu'il dure ;
-   SAVE.conf : intervention modifiée sur un autre appareil, le toucher ouvre le choix (conflitOpen) ; SAVE.autres : ouverte ailleurs. */
-const SAVE = {txt:"", err:false, short:"", etat:null, conf:false, autres:0};
-function setSave(txt, err, short){ if(!txt){ SAVE.etat = null; SAVE.conf = false; SAVE.autres = 0; } SAVE.txt = txt || ""; SAVE.err = !!err; SAVE.short = short || ""; renderSave(); }
+   setSave(détail, erreur, court). */
+const SAVE = {txt:"", err:false, short:""};
+function setSave(txt, err, short){ SAVE.txt = txt || ""; SAVE.err = !!err; SAVE.short = short || ""; renderSave(); }
 function renderSave(){
   const el = $("mSave"); if(!el) return;
-  const e = SAVE.etat, err = SAVE.conf || !!e || SAVE.err;
-  const short = SAVE.conf ? "[Modifiée ailleurs]" : e ? "[Non enregistré sur le PC]" : SAVE.autres && !SAVE.err ? "Ouverte ailleurs"
-    : (SAVE.short || (SAVE.err ? "[Fiche non enregistrée]" : SAVE.txt));
+  const short = SAVE.short || (SAVE.err ? "[Fiche non enregistrée]" : SAVE.txt);
   el.hidden = !short; el.textContent = short;
-  el.dataset.detail = e ? e : (SAVE.autres ? `${AILLEURS} ` : "") + SAVE.txt;
-  el.classList.toggle("err", err);
+  el.dataset.detail = SAVE.txt;
+  el.classList.toggle("err", SAVE.err);
   el.setAttribute("aria-label", `${short}. Afficher le détail`);
 }
-$("mSave").addEventListener("click", function(){ if(SAVE.conf){ conflitOpen(); return; } if(this.dataset.detail) toast(this.dataset.detail); });
-function ficheDest(){ return autoTarget() === "pc" ? "le dossier de l'intervention sur le Drive" : "le dossier des rushs"; }
+$("mSave").addEventListener("click", function(){ if(this.dataset.detail) toast(this.dataset.detail); });
 async function ecrireFiche(dir, name, md){
   if(dir.requestPermission && (await dir.queryPermission({mode:"readwrite"})) !== "granted" && (await dir.requestPermission({mode:"readwrite"})) !== "granted") throw new Error("autorisation d'écriture refusée");
   const fh = await dir.getFileHandle(name, {create:true}), w = await fh.createWritable();
@@ -1510,10 +1445,8 @@ async function ecrireFiche(dir, name, md){
   }
 }
 async function writeFiche(manual){
-  const tgt = autoTarget();if(!tgt) return false;
+  if(!S.dirHandle) return false;
   clearTimeout(ficheT); ficheT = 0;
-  if(SAVE.conf){ if(manual) conflitOpen(); return false; }
-  const o = OPEN;
   ficheBusy = true;
   let md;
   // tout est pris maintenant : l'intervention peut être quittée pendant l'écriture
@@ -1521,15 +1454,13 @@ async function writeFiche(manual){
   try { md = buildMarkdown(); } finally { ficheBusy = false; }
   const vers = S.meta.version.toFixed(1);
   try {
-    if(tgt === "pc") await api("api/fiche", {d:o.d, nom:name, md:md, base:o.rev, page:PAGE});
-    else await (ficheQ = ficheQ.catch(() => {}).then(() => ecrireFiche(dir, name, md)));
+    await (ficheQ = ficheQ.catch(() => {}).then(() => ecrireFiche(dir, name, md)));
     if(S.key !== key) return true;
     const d = new Date();
-    setSave(`Fiche v${vers} enregistrée automatiquement à ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} dans ${ficheDest()} (${name})`, false, `Enregistré ${pad(d.getHours())}:${pad(d.getMinutes())}`);
-    if(manual) toast(`Fiche v${vers} enregistrée dans ${ficheDest()}.`);
+    setSave(`Fiche v${vers} enregistrée automatiquement à ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} dans le dossier des rushs (${name})`, false, `Enregistré ${pad(d.getHours())}:${pad(d.getMinutes())}`);
+    if(manual) toast(`Fiche v${vers} enregistrée dans le dossier des rushs.`);
     return true;
   } catch(e){
-    if(e && e.conflit){ conflitSet(o); return false; }
     if(S.key !== key){ toast(`Fiche de l'intervention ${interv} non enregistrée dans le dossier. Le travail reste gardé dans ce navigateur.`); return false; }
     setSave(`[Fiche non enregistrée : ${e && e.message ? e.message : "erreur"}. Nouvel essai à la prochaine modification.]`, true, "[Fiche non enregistrée]");
     if(manual) toast(`Enregistrement impossible : ${e && e.message ? e.message : "erreur"}`);
@@ -1549,7 +1480,7 @@ function restore(){
 }
 
 /* ---------- loading ----------
-   addFiles() : lecture des fichiers choisis (mode navigateur), heure de début depuis le nom DJI ou creation_time,
+   addFiles() : lecture des fichiers choisis, heure de début depuis le nom DJI ou creation_time,
    puis rebuild() qui range les clips par caméra (S.tracks) sur une timeline commune (S.base, S.dur). */
 function parseName(name){
   const m = name.match(/DJI_(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})_(\d{3,4})_([A-Za-z])/);
@@ -1763,11 +1694,10 @@ function nearestThumb(c, t){
   if(lo > 0 && Math.abs(a[lo-1].t - t) < Math.abs(a[lo].t - t)) lo--;
   return a[lo];
 }
-/* une vignette est soit un ImageBitmap décodé dans le navigateur ({t, bmp}), soit une case d'une planche JPEG
-   fabriquée par le PC ({t, img, sx, sy, w, h}) : la planche reste une seule image, le navigateur en gère le décodage */
-function thW(th){ return th.bmp ? th.bmp.width : th.w; }
-function thH(th){ return th.bmp ? th.bmp.height : th.h; }
-function drawThumb(ctx, th, x, y, w, h){ if(th.bmp) ctx.drawImage(th.bmp, x, y, w, h); else ctx.drawImage(th.img, th.sx, th.sy, th.w, th.h, x, y, w, h); }
+/* une vignette : {t : seconde du fichier, bmp : ImageBitmap} */
+function thW(th){ return th.bmp.width; }
+function thH(th){ return th.bmp.height; }
+function drawThumb(ctx, th, x, y, w, h){ ctx.drawImage(th.bmp, x, y, w, h); }
 function thumbAt(tr, t){ const c = tr ? clipAt(tr, t) : null; return c ? nearestThumb(c, t - c.s) : null; }
 let thumbBusy = false;
 async function genThumbs(){
@@ -2638,7 +2568,7 @@ function renderHeader(){
   const n = S.clips.length, title = S.meta.intervention ? clean(S.meta.intervention) : "Intervention sans nom";
   $("hsub").textContent = n ? `${title}, ${S.real ? `rushs du ${dayAbs(S.base)}` : `${n} fichier(s)`}` : "Aucune intervention chargée";
   if(document.activeElement !== $("auteur")) $("auteur").value = getAuteur();
-  const auto = !!autoTarget(); $("exp").classList.toggle("ghost", auto);         // un seul bouton principal : la vidéo compilée
+  const auto = !!S.dirHandle; $("exp").classList.toggle("ghost", auto);         // un seul bouton principal : la vidéo compilée
   $("flight").textContent = n ? `${(S.real ? `Rushs du ${dayAbs(S.base)}, de ${clockAbs(S.base)} à ${clockAbs(S.base+S.dur)}. ` : "")
 + S.tracks.map(t => `${t.name} (${t.clips.length})`).join(", ")}.` : "";
 }
@@ -2687,9 +2617,9 @@ function renderSummary(){
 }
 /* ---------- miniatures de l'étape Compilation ----------
    Chaque carte montre ce que la vidéo compilée affichera : le carton (drawCard, la fonction du rendu, à la taille de
-   sortie BACKEND.outSize puis réduit : en mode PC, la même image que celle envoyée au PC), puis le plan sur la caméra
+   sortie outDims puis réduit), puis le plan sur la caméra
    compilée (planFor, comme effCam) avec ses retouches (fxApply : couleurs, flous, formes). Le plan est fait des vignettes
-   déjà chargées (drawThumb : ImageBitmap du navigateur ou case d'une planche JPEG du PC), jamais d'un décodage vidéo.
+   déjà chargées (drawThumb), jamais d'un décodage vidéo.
    Souris : la miniature suit le pointeur dans la séquence (vitesses comprises) ; écran tactile : début, milieu et fin
    côte à côte (une seule image qui suit le doigt en vertical). Dessin à la demande (IntersectionObserver), et seulement
    si quelque chose a changé (signature) : nom, carton, habillage, format, marge, retouches, vignettes, largeur. */
@@ -2720,7 +2650,7 @@ function renderMinis(pl){
     if(!el._obs){ el._obs = true; io.observe(el); } else if(el._vis) miniQueue(el);
   });
 }
-/* vignettes qui arrivent (planches du PC, décodage du navigateur), largeur qui change : redessiner, au plus deux fois par seconde */
+/* vignettes qui arrivent, largeur qui change : redessiner, au plus deux fois par seconde */
 function scheduleMinis(){ if($("sum").hidden || MINI.t) return; MINI.t = setTimeout(() => { MINI.t = 0; renderMinis(); }, 500); }
 window.addEventListener("resize", scheduleMinis);
 /* instant de la timeline à la fraction f (0 à 1) de la durée du plan dans la vidéo compilée, vitesses comprises */
@@ -2738,7 +2668,7 @@ function miniTime(it, f){
 function miniFrame(ctx, it, t, x, y, w, h, V, vid){
   ctx.fillStyle = "#000"; ctx.fillRect(x, y, w, h);
   const th = vid ? null : thumbAt(it.tr, t);
-  if(!vid && (!th || (th.img && !th.img.complete))){
+  if(!vid && !th){
     ctx.fillStyle = "#a6a8ae"; ctx.font = `600 ${Math.max(10, Math.round(h*0.09))}px ${MONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText("Vignette en cours", x + w/2, y + h/2); return;
   }
@@ -2767,7 +2697,7 @@ function miniPlan(cv, it, W, H, V, tri, f, live, vid){
    posé tel quel par renderSummary (les canevas ont déjà leur forme : rien ne bouge quand ils sont dessinés) */
 function miniLayout(m, pl){
   const i = pl.items.findIndex(x => x.m === m), it = i >= 0 ? pl.items[i] : planFor(m), n = sorted().indexOf(m) + 1;
-  const od = (pl.items.length && BACKEND.outSize(pl.items)) || (it && BACKEND.outSize([it])) || (CMP.fmt === "v" ? {W:1080, H:1920} : {W:1920, H:1080});
+  const od = (pl.items.length && outDims(pl.items)) || (it && outDims([it])) || (CMP.fmt === "v" ? {W:1080, H:1920} : {W:1920, H:1080});
   const W = od.W, H = od.H, V = H > W, card = pl.hab && i >= 0, tri = !MINI.hover && !V, what = `${kindName(m).toLowerCase()} ${n}`;
   const html = (card ? `<canvas class="cvc" role="img" style="aspect-ratio:${W}/${H}" aria-label="Carton du ${what} dans la vidéo compilée"></canvas>`
       : (i < 0 && it ? '<p class="cvx">Exclu de la vidéo compilée (case décochée avant le calcul)</p>' : ""))
@@ -2798,7 +2728,7 @@ function drawMini(el){
 }
 /* survol à la souris, ou glissement du doigt (image seule), sur l'image du plan : elle suit le pointeur dans la séquence.
    La vignette la plus proche s'affiche tout de suite (une toutes les 3 s : presque figée sur un passage court), puis
-   l'image exacte, lue dans la vidéo (proxy du PC ou fichier choisi) par un seul lecteur caché : une recherche à la fois,
+   l'image exacte, lue dans la vidéo (fichier choisi) par un seul lecteur caché : une recherche à la fois,
    la dernière position demandée relancée dès que la précédente est prête. */
 let miniRaf = 0, miniEv = null;
 const MV = {v:null, want:null, cv:null};      // cv : miniature où la dernière image lue a été dessinée
@@ -3120,7 +3050,7 @@ function buildMarkdown(){
 $("exp").onclick = async () => {
   xToggle(false);
   if(!S.clips.length) return;
-  if(autoTarget()){ await writeFiche(true); return; }
+  if(S.dirHandle){ await writeFiche(true); return; }
   ficheBusy = true; let md; try { md = buildMarkdown(); } finally { ficheBusy = false; }
   const name = ficheName();
   downloadText(name, md, "la fiche", `Fiche exportée (version ${S.meta.version.toFixed(1)}).`, `Fiche téléchargée : ${name}`);
@@ -3203,16 +3133,12 @@ function buildPlans(withCom){
   }
   return clean(L.join("\n"));
 }
-/* écrit un texte dans le dossier de l'intervention (PC) ou le dossier des rushs ouvert ; rend le lieu, ou null */
+/* écrit un texte dans le dossier des rushs, s'il est ouvert ; rend le lieu, ou null */
 async function saveText(name, txt){
-  const tgt = autoTarget(); if(!tgt) return null;
-  if(tgt === "pc") await api("api/fiche", {d:SRVD, nom:name, md:txt});
-  else {
-    const dir = S.dirHandle;
-    if(dir.requestPermission && (await dir.queryPermission({mode:"readwrite"})) !== "granted" && (await dir.requestPermission({mode:"readwrite"})) !== "granted") throw new Error("autorisation d'écriture refusée");
-    const w = await (await dir.getFileHandle(name, {create:true})).createWritable(); await w.write(txt); await w.close();
-  }
-  return ficheDest();
+  const dir = S.dirHandle; if(!dir) return null;
+  if(dir.requestPermission && (await dir.queryPermission({mode:"readwrite"})) !== "granted" && (await dir.requestPermission({mode:"readwrite"})) !== "granted") throw new Error("autorisation d'écriture refusée");
+  const w = await (await dir.getFileHandle(name, {create:true})).createWritable(); await w.write(txt); await w.close();
+  return "le dossier des rushs";
 }
 
 /* ---------- menu Exporter ----------
@@ -3259,15 +3185,15 @@ function renderExport(){
   $("xSocReel").hidden = !items; $("xSocStory").hidden = !items || !story; $("xSocGo").hidden = !!items;
   $("xSocReel").textContent = story ? "Réel" : "Créer";
   $("xSocReel").setAttribute("aria-label", story ? "Créer le réel" : `Créer la ${F.quoi.toLowerCase()}`);
-  $("xPlansDur").textContent = n ? `${nPlans(n)}, ${len(plansDur())}${autoTarget() ? ", enregistrée aussi dans le dossier" : ""}` : "Aucun plan";
+  $("xPlansDur").textContent = n ? `${nPlans(n)}, ${len(plansDur())}${S.dirHandle ? ", enregistrée aussi dans le dossier" : ""}` : "Aucun plan";
   $("xPlansCopy").disabled = $("xPlansDl").disabled = !n;
-  $("xCut").hidden = prodSource() || !!SRVS;                 // la découpe porte sur les rushs d'origine
-  $("xFicheDur").textContent = `${nPlans(n)}${S.meta.version ? `, version ${S.meta.version.toFixed(1)}` : ""}${autoTarget() ? `, enregistrée automatiquement${SAVE.short ? ` (${SAVE.short.toLowerCase()})` : ""}` : ", commentaires internes compris"}`;
+  $("xCut").hidden = prodSource();                 // la découpe porte sur les rushs d'origine
+  $("xFicheDur").textContent = `${nPlans(n)}${S.meta.version ? `, version ${S.meta.version.toFixed(1)}` : ""}${S.dirHandle ? `, enregistrée automatiquement${SAVE.short ? ` (${SAVE.short.toLowerCase()})` : ""}` : ", commentaires internes compris"}`;
 }
 /* ouvre le dialogue de calcul : vidéo compilée (hab true), extraits bruts (false) ou selon le choix en cours (null) */
 function cmpShow(hab){
   if(!S.markers.length){ toast("Ajoutez d'abord des marqueurs."); return; }
-  if(!BACKEND.pc && (typeof VideoEncoder === "undefined" || typeof Mp4Muxer === "undefined")){ toast("Ce navigateur ne sait pas fabriquer de vidéo. Utilisez Chrome ou Edge à jour."); return; }
+  if(typeof VideoEncoder === "undefined" || typeof Mp4Muxer === "undefined"){ toast("Ce navigateur ne sait pas fabriquer de vidéo. Utilisez Chrome ou Edge à jour."); return; }
   v.pause();
   if(hab != null && hab !== cmpHab()){ CMP.hab = hab; renderComp(); }
   if(CMP.blob && (CMP.lastHab !== false) === cmpHab()) jobDone(cmpDoneOpts()); else { jobView("Setup"); renderCmpSetup(); jobOpen(); }
@@ -3664,7 +3590,7 @@ $("list").addEventListener("input", e => {
   const m = S.markers.find(x => x.id === t.dataset.com); if(!m) return;
   m.comment = clean(t.value); persist(); growCom(t);
 });
-/* « ce qu'on voit » : carte de l'étape Compilation, colonne Marqueurs (PC) ou bandeau sous Début, Fin, Repère ; même m.desc */
+/* « ce qu'on voit » : carte de l'étape Compilation, colonne Marqueurs (grand écran) ou bandeau sous Début, Fin, Repère ; même m.desc */
 document.addEventListener("input", e => {
   const t = e.target; if(!t.dataset || !t.dataset.desc) return;
   const m = S.markers.find(x => x.id === t.dataset.desc); if(!m) return;
@@ -3699,7 +3625,7 @@ $("sideList").addEventListener("click", e => {
 $("tabView").onclick = () => { setTab("view"); };
 $("tabSum").onclick = () => { setTab("sum"); };
 
-/* retour à l'accueil (navigateur) ou à la liste des interventions (PC) : bouton de retour de l'en-tête (chevron et logo) */
+/* retour à l'accueil : bouton de retour de l'en-tête (chevron et logo) */
 function goHome(){
   toutEcrire();
   v.pause(); v.removeAttribute("src");
@@ -3710,24 +3636,21 @@ function goHome(){
   CMP.hab = null; CMP.sep = false; CMP.off = {};
   PH.list.forEach(p => { if(p.thumb && p.thumb !== "x") URL.revokeObjectURL(p.thumb); }); PH = {list:[], img:{}, ready:{}, baked:{}};
   rMusicSet(null); REEL.sel = null; REEL.pl = null; REEL.out = null;
-  if(!BACKEND.pc) $("exp").textContent = "Exporter la fiche";
+  $("exp").textContent = "Exporter la fiche";
   cmpForget(); xToggle(false);
   cancelPending();
   Object.keys(STEPS).forEach(k => { $(k).hidden = true; }); reelLeave(); $("tabs").hidden = true; $("empty").hidden = false;
   $("hsub").textContent = "Aucune intervention chargée"; document.body.classList.remove("loaded"); $("mission").hidden = true; setRate(1);
   $("home").disabled = true;
-  toast(pcOpen() ? "Vos marqueurs restent enregistrés dans le dossier de l'intervention." : "Vos marqueurs restent gardés dans ce navigateur : rechoisissez les mêmes vidéos pour les retrouver.");
-  BACKEND.reset();
+  toast("Vos marqueurs restent gardés dans ce navigateur : rechoisissez les mêmes vidéos pour les retrouver.");
   renderResume();
 }
-/* en mode navigateur, revenir à l'accueil oblige à rechoisir les vidéos : on demande confirmation */
+/* revenir à l'accueil oblige à rechoisir les vidéos : on demande confirmation */
 $("home").onclick = () => {
   if(!S.clips.length) return;
-  if(OPEN && OPEN.conflit && OPEN.sale){ conflitOpen(); return; }      // choisir d'abord : partir perdrait le travail d'ici
-  if(pcOpen()) goHome();
-  else toast("Revenir à l'accueil ? Vos marqueurs restent gardés, il faudra rechoisir les vidéos.", "Revenir", goHome);
+  toast("Revenir à l'accueil ? Vos marqueurs restent gardés, il faudra rechoisir les vidéos.", "Revenir", goHome);
 };
-/* accueil du mode navigateur : rappel du travail gardé dans ce navigateur (les marqueurs reviennent avec les mêmes fichiers) */
+/* accueil : rappel du travail gardé dans ce navigateur (les marqueurs reviennent avec les mêmes fichiers) */
 function renderResume(){
   const box = $("resumeBox"); if(!box) return;
   const found = [];
@@ -3738,7 +3661,7 @@ function renderResume(){
       if(n) found.push({nom:clean((d.meta && d.meta.intervention) || "Intervention sans nom"), n:n});
     }
   } catch(e){}
-  box.hidden = !found.length || !!SRV;
+  box.hidden = !found.length;
   if(!found.length) return;
   const shown = found.slice(0, 3);
   box.innerHTML = `<b>Travail en cours dans ce navigateur</b>${shown.length === 1 ? `« ${esc(shown[0].nom)} », ${nMarq(shown[0].n)}.` : `<ul>${shown.map(x => `<li>« ${esc(x.nom)} », ${nMarq(x.n)}</li>`).join("")}${found.length > 3 ? `<li>et ${found.length - 3} autre${found.length > 4 ? "s" : ""}</li>` : ""}</ul>`} Rechoisissez les mêmes vidéos pour retrouver les marqueurs.`;
@@ -3825,7 +3748,7 @@ $("shCam").addEventListener("click", e => {
 });
 
 /* ---------- photo ----------
-   Capture pleine résolution : décodage WebCodecs de l'image la plus proche (navigateur) ou api/photo (PC, voir BACKEND). */
+   Capture pleine résolution : décodage WebCodecs de l'image la plus proche. */
 async function decodeFrameAt(c, local){
   const md = c.media;
   const ts = md.timescale;
@@ -3849,8 +3772,7 @@ async function decodeFrameAt(c, local){
   try { dec.close(); } catch(e){}
   return got ? cv : null;
 }
-function captureAt(tr, t){ return BACKEND.capture(tr, t); }
-async function captureLocal(tr, t){
+async function captureAt(tr, t){
   const c = clipAt(tr, t);
   if(!c){ toast(`Pas d'image sur la piste ${tr.name} à cet instant.`); return; }
   toast("Capture en cours...");
@@ -3884,10 +3806,10 @@ $("cap").onclick = () => { v.pause(); captureAt(track(), S.t); };
    Les retouches appartiennent au passage (marqueur) : m.fx = {flous, formes, vits, couleurs}. Flous et formes sont posés sur l'image
    source d'une caméra (cam) et suivent leur sujet par des points {t, x, y} (t en secondes de timeline, x et y en fraction de
    l'image), lissés par rKeyAt. Toutes les vidéos tirées du passage les reçoivent : vidéo compilée, extraits, réel et story.
-   fxApply() les dessine (aperçus et rendu navigateur), fxPayload() les décrit au PC, fxSplit() découpe un passage aux
+   fxApply() les dessine (aperçus et rendu), fxSplit() découpe un passage aux
    changements de vitesse. Les couleurs (une par caméra) sont appliquées à l'image source avant les flous (fxColor).
    L'éditeur (dialogue #fx, fxOpen) et le suivi automatique (skFollow) sont plus bas. */
-const FX_SPEEDS = [0.25, 0.5, 1, 2, 4, 8], FX_REF = 2160, FX_NONE = {flous:[], formes:[], vits:[], couleurs:[]};
+const FX_SPEEDS = [0.25, 0.5, 1, 2, 4, 8], FX_NONE = {flous:[], formes:[], vits:[], couleurs:[]};
 /* les temps des retouches sont en secondes de timeline : fx.t0 garde l'heure absolue de l'origine (S.base) au moment où ils
    ont été écrits. Si l'origine change (un fichier plus ancien est ajouté, fiche reprise sur d'autres fichiers), ils sont
    recalés une fois : un flou ne doit jamais glisser dans le temps. */
@@ -3960,21 +3882,20 @@ function fxSummary(m){
 function fxCount(m){ const f = fxGet(m); return f.flous.length + f.formes.length + (f.vits.length ? 1 : 0) + (f.couleurs.some(fxColOn) ? 1 : 0); }
 
 /* ----- couleurs d'un passage, par caméra : m.fx.couleurs = [{cam, lum, con, sat, temp}], réglages de -100 à 100 ; absent ou
-   à zéro = image inchangée. Modèle commun à l'appli et au PC, appliqué à chaque canal (valeurs de 0 à 1), dans cet ordre :
+   à zéro = image inchangée. Modèle appliqué à chaque canal (valeurs de 0 à 1), dans cet ordre :
    gains de température, luminosité (multiplication), contraste (autour de 0,5), saturation (matrice de saturate() en CSS),
-   chaque étape bornée à 0..1. Le navigateur le fait par ctx.filter (ou pixel par pixel sans ctx.filter), le PC par lutrgb
-   et colorchannelmixer (color_chain dans server.py). ----- */
+   chaque étape bornée à 0..1. Le navigateur le fait par ctx.filter (ou pixel par pixel sans ctx.filter). ----- */
 const FX_COLK = ["lum", "con", "sat", "temp"];
 const FX_COLPRE = {neige:{lum:20, con:-15, sat:10, temp:5}};    // neige ou contre-jour : ombres relevées, blancs gardés, un peu plus chaud
 function fxColOn(c){ return !!c && FX_COLK.some(k => Math.round(+c[k] || 0) !== 0); }
 function fxColOf(m, lens){ const c = fxGet(m).couleurs.find(q => q.cam === lens); return fxColOn(c) ? c : null; }
-/* réglages vers paramètres du modèle : miroir de color_params dans server.py (mêmes formules, mêmes arrondis) */
+/* réglages vers paramètres du modèle */
 function fxColParams(c){
   const v = k => clamp(Math.round(+(c && c[k]) || 0), -100, 100), r3 = x => Math.round(x*1000)/1000, t = v("temp")/100, a = Math.abs(t);
   return {b:r3(1 + v("lum")/200), c:r3(1 + v("con")/200), s:r3(1 + v("sat")/100),
     gr:r3(t < 0 ? 1 - 0.2*a : 1), gg:r3(1 - 0.06*a), gb:r3(t > 0 ? 1 - 0.2*a : 1)};
 }
-/* un pixel (0 à 255) passé par le modèle : traitement sans ctx.filter, et référence des tests ; miroir de color_chain dans server.py */
+/* un pixel (0 à 255) passé par le modèle : traitement sans ctx.filter, et référence des tests */
 function fxColPix(p, r, g, b){
   const cl = x => x < 0 ? 0 : x > 1 ? 1 : x, ch = (x, gn) => cl((cl(cl(x/255*gn)*p.b) - 0.5)*p.c + 0.5);
   r = ch(r, p.gr); g = ch(g, p.gg); b = ch(b, p.gb);
@@ -3998,8 +3919,7 @@ function fxHasFilter(){
   } catch(e){}
   return fxFilterOk;
 }
-/* couleurs c appliquées sur place à la zone x, y, w, h du canevas (coordonnées du contexte, échelle et décalage compris) ;
-   miroir de color_chain dans server.py (même modèle, mêmes bornes) */
+/* couleurs c appliquées sur place à la zone x, y, w, h du canevas (coordonnées du contexte, échelle et décalage compris) */
 function fxColor(ctx, c, x, y, w, h){
   if(!fxColOn(c)) return;
   const p = fxColParams(c), cv = ctx.canvas, tf = ctx.getTransform ? ctx.getTransform() : null;
@@ -4031,8 +3951,8 @@ function fxColor(ctx, c, x, y, w, h){
   ctx.restore();
 }
 
-/* ----- flèche, cercle et cadre « au crayon » (comme dans esam-picture), communs aux retouches d'un passage (drawFxShape,
-   fxSprite) et aux éléments libres du réel (drawShape) : même dessin dans l'aperçu, le rendu navigateur et les PNG envoyés au PC.
+/* ----- flèche, cercle et cadre « au crayon » (comme dans esam-picture), communs aux retouches d'un passage (drawFxShape)
+   et aux éléments libres du réel (drawShape) : même dessin dans l'aperçu et le rendu.
    Un trait d'une seule couleur, sans contour : tremblé lent (toujours le même pour une forme donnée, graine = son id),
    épaisseur qui suit la pression d'un crayon (plus fine aux extrémités), double passage décalé ; une ombre douce et
    discrète (claire sous un trait noir) le détache de la neige comme de la forêt. ----- */
@@ -4123,47 +4043,8 @@ function fxApply(ctx, m, lens, t, g){
     if(fxVisible(f, t)) drawFxShape(ctx, f, g.x0 + rKeyAt(f.keys, t, "x", 0.5)*g.sw*g.k, g.y0 + rKeyAt(f.keys, t, "y", 0.5)*g.sh*g.k, g.sh*g.k/1080*(f.s || 1));
   });
 }
-/* ----- description des retouches d'un morceau pour le PC ----- */
-/* points de suivi utiles au morceau a..z, en secondes depuis son début */
-function fxRel(keys, a, z, fields){
-  const k = keys || [];
-  let i0 = 0, i1 = k.length - 1;
-  for(let i=0; i<k.length; i++){ if(k[i].t <= a) i0 = i; }
-  for(let i=k.length - 1; i>=0; i--){ if(k[i].t >= z) i1 = i; }
-  return k.slice(i0, i1 + 1).map(q => { const o = {t:Math.round((q.t - a)*1000)/1000}; fields.forEach(n => { o[n] = q[n]; }); if(q.l) o.l = 1; return o; });
-}
-/* dessin transparent d'une forme, fait pour une image source de « ref » pixels de haut ; ax, ay : place de l'ancrage dans le dessin */
-function fxSprite(f){
-  let ref = FX_REF, u, b, pad, w, h;
-  for(;;){
-    u = ref/1080*(f.s || 1); b = fxShapeBox(f, u); pad = Math.ceil(14*u);
-    w = Math.ceil(2*b.ex) + 2*pad; h = Math.ceil(2*b.ey) + 2*pad;
-    if(Math.max(w, h) <= 3000 || ref <= 540) break;
-    ref /= 2;
-  }
-  const cv = rCanvas(w, h), ax = b.ex + pad - b.ox, ay = b.ey + pad - b.oy;
-  drawFxShape(cv.getContext("2d"), f, ax, ay, u);
-  return {image:cv.toDataURL("image/png"), ax:Math.round(ax*10)/10, ay:Math.round(ay*10)/10, ref:ref};
-}
-/* retouches du morceau p (couleurs, flous et formes de la caméra lens) ; sprites reçoit les dessins de formes, une fois chacun */
-function fxPayload(m, lens, p, sprites){
-  const a = p.c.s + p.from, z = p.c.s + p.to, o = {};
-  if(!m || !m.fx) return o;
-  const col = fxColOf(m, lens);
-  if(col){ o.couleur = {}; FX_COLK.forEach(k => { o.couleur[k] = clamp(Math.round(+col[k] || 0), -100, 100); }); }
-  const fl = fxFlous(m, lens), fo = fxFormes(m, lens).filter(f => (f.a == null || f.a < z) && (f.z == null || f.z > a));
-  if(fl.length) o.flous = fl.map(q => ({s:q.s || 0.2, ar:q.ar || 1, forme:q.forme || "ellipse", mode:q.mode || "doux", cles:fxRel(q.keys, a, z, ["x","y"])}));
-  if(fo.length) o.formes = fo.map(f => {
-    const sp = sprites[f.id] || (sprites[f.id] = fxSprite(f));
-    return {image:f.id, ref:sp.ref, ax:sp.ax, ay:sp.ay, cles:fxRel(f.keys, a, z, ["x","y"]),
-      debut:f.a != null ? Math.max(0, Math.round((f.a - a)*1000)/1000) : 0, fin:f.z != null ? Math.round((f.z - a)*1000)/1000 : null};
-  });
-  return o;
-}
-function fxSpritesOut(sprites){ const o = {}; Object.keys(sprites).forEach(k => { o[k] = sprites[k].image; }); return o; }
-
 /* ---------- compilation ----------
-   buildPlan() : passages retenus (CMP.off), marge CMP.win, caméra effCam(). runCompile() : rendu navigateur par WebCodecs
+   buildPlan() : passages retenus (CMP.off), marge CMP.win, caméra effCam(). runCompile() : rendu par WebCodecs
    (cartons drawIntro/drawCard, images drawFrame) écrit par morceaux dans l'OPFS ou des Blob (jamais un seul ArrayBuffer). */
 let CMP = {soft:null, off:{}, win:0, clock:true, fmt:"h", hab:null, sep:false, running:false, cancel:false, blob:null, outs:null, ext:"webm", url:null, plan:null};
 try { const x = localStorage.getItem("esam-calcul"); if(x) CMP.soft = x === "processeur"; } catch(e){}
@@ -4178,7 +4059,7 @@ function planFor(m){
   else { const hw = Math.max(CMP.win, 3); a = m.at - S.base - hw; z = m.at - S.base + hw; }
   a = Math.max(0, a); z = Math.min(S.dur, z);
   function piecesOf(tr){
-    return tr.clips.filter(c => c.ok && ((c.media && !c.noDecode) || c.remote) && c.s < z && c.e > a).sort((x, y) => x.s-y.s)
+    return tr.clips.filter(c => c.ok && c.media && !c.noDecode && c.s < z && c.e > a).sort((x, y) => x.s-y.s)
       .map(c => ({
       c:c,
       from:Math.max(a,c.s)-c.s,
@@ -4239,17 +4120,13 @@ function renderCmpSetup(){
   const pl = buildPlan(), what = pl.sep ? `${pl.items.length} fichiers, ${len(pl.total)} au total` : `vidéo d'environ ${len(pl.total)}`;
   $("cmpEst").textContent = pl.items.length ? `${pl.items.length} passage(s), ${what}. Le calcul se fait en arrière-plan, sa durée dépend de la puissance de l'ordinateur.` : "Aucun passage à compiler.";
   $("cmpGo").disabled = !pl.items.length;
-  $("cmpClock").parentNode.hidden = BACKEND.pc || !hab;        // le PC n'incruste pas l'heure (elle figure sur les cartons)
+  $("cmpClock").parentNode.hidden = !hab;
   // réglages secondaires repliés : la ligne de résumé dit ce qui sera fait sans les ouvrir
-  $("cmpOptsSum").textContent = `Réglages : ${CMP.fmt === "v" ? "vertical 9:16" : "horizontal 16:9"}, ${CMP.win ? `marge de ${CMP.win} s` : "sans marge"}${BACKEND.pc || !hab ? "" : (CMP.clock ? ", heure incrustée" : ", sans heure")}`;
-  if(BACKEND.pc){
-    $("cmpResInfo").textContent = `Celle des ${prodSource() ? "vidéos" : "rushs"} d'origine (jusqu'à la 4K)${CMP.fmt === "v" ? ", image recadrée au centre" : ""}`;
-    $("cmpEst").textContent = pl.items.length ? `${pl.items.length} passage(s), ${what}. Le calcul se fait sur le PC : vous pourrez fermer l'appli, ${pl.sep ? "les fichiers arriveront" : "la vidéo arrivera"} dans le dossier de l'intervention.` : "Aucun passage à compiler.";
-  }
+  $("cmpOptsSum").textContent = `Réglages : ${CMP.fmt === "v" ? "vertical 9:16" : "horizontal 16:9"}, ${CMP.win ? `marge de ${CMP.win} s` : "sans marge"}${!hab ? "" : (CMP.clock ? ", heure incrustée" : ", sans heure")}`;
 }
 function srtTime(x){ x = Math.max(0, x); const ms3 = Math.round(x*1000), h = Math.floor(ms3/3600000), m = Math.floor(ms3%3600000/60000), s = Math.floor(ms3%60000/1000), r = ms3%1000;
   return `${pad(h)}:${pad(m)}:${pad(s)},${(`00${r}`).slice(-3)}`; }
-/* sous-titres des commentaires internes, à part de la vidéo (miroir du bloc SRT de do_video dans server.py) */
+/* sous-titres des commentaires internes, à part de la vidéo */
 function buildSrt(spans){
   const who = getAuteur();
   const out = [];
@@ -4263,7 +4140,7 @@ function buildSrt(spans){
 }
 /* ---------- dialogue de calcul (vidéo compilée, réel, story) ---------- */
 /* Trois vues dans #cmp : Setup (réglages de la compilation), Run (progression), Done (résultat ou erreur).
-   Les deux moteurs appellent jobRun / jobProgress / jobDone / jobError ; les boutons « Enregistrer » et
+   Les calculs appellent jobRun / jobProgress / jobDone / jobError ; les boutons « Enregistrer » et
    « Recommencer » exécutent les fonctions passées à jobDone, sans drapeau global sur ce qui est affiché. */
 const JOB = {onSave:null, onBack:null};
 const LOCAL_RUN_MSG = "Le calcul se fait dans ce navigateur et continue si vous changez de fenêtre. Gardez cet onglet ouvert : l'appli vous prévient si vous tentez de le fermer.";
@@ -4283,7 +4160,7 @@ function enDuree(sec){ return sec < 1 ? "en moins d'une seconde" : `en ${len(sec
 function errMsg(err){
   if(!err) return "erreur inconnue";
   const m = String(err.message || err), n = err.name || "";
-  if(/failed to fetch|networkerror|load failed/i.test(m)) return "le PC ne répond pas (connexion perdue ?)";
+  if(n === "NotReadableError" || n === "NotFoundError") return "un fichier n'est plus lisible (déplacé, modifié ou pas encore synchronisé)";
   if(n === "QuotaExceededError") return "plus assez de place sur cet appareil";
   if(n === "NotAllowedError") return "autorisation refusée par le navigateur";
   if(n === "NotSupportedError") return "format vidéo non pris en charge par ce navigateur";
@@ -4319,7 +4196,7 @@ function jobDone(o){
   if(o.error){ try { navigator.vibrate && navigator.vibrate([200,100,200]); } catch(e){} }
 }
 function jobError(msg, onBack){ jobDone({info:msg, error:true, onBack:onBack}); }
-function jobCancel(){ if(CMP.job) api("api/annuler", {id:CMP.job}).catch(() => {}); else CMP.cancel = true; }
+function jobCancel(){ CMP.cancel = true; }
 $("cmpSave").onclick = () => { if(JOB.onSave) JOB.onSave(); };
 $("cmpBack").onclick = () => { if(JOB.onBack) JOB.onBack(); };
 $("cmpCancel").onclick = jobCancel;
@@ -4350,11 +4227,11 @@ $("cmpSoft").addEventListener("click", e => { const b = e.target.closest(".chip"
 $("cmpHab").addEventListener("click", e => { const b = e.target.closest(".chip"); if(!b) return; CMP.hab = !+b.dataset.k; renderCmpSetup(); renderComp(); });
 $("cmpSep").addEventListener("click", e => { const b = e.target.closest(".chip"); if(!b) return; CMP.sep = !!+b.dataset.k; renderCmpSetup(); });
 $("cmpGo").onclick = () => {
-  BACKEND.busy(true);
-  BACKEND.compile().then(() => { BACKEND.busy(false); }, err => {
-    BACKEND.busy(false); CMP.running = false;
+  localBusy(true);
+  runCompile().then(() => { localBusy(false); }, err => {
+    localBusy(false); CMP.running = false;
     try { console.error(err); } catch(e){}
-    BACKEND.compileFailed(errMsg(err));
+    jobError(`La vidéo n'a pas pu être fabriquée : ${errMsg(err)}. Réessayez. (Appli v${APP_VERSION}, stockage : ${CMP.store || "?"})`, cmpRestart);
   });
 };
 
@@ -4453,7 +4330,7 @@ function outDims(items){
 /* vidéo compilée calculée sans la carte graphique ? Le choix de l'utilisateur, sinon oui jusqu'au 1080p et non en 4K (trop lent) */
 function cmpSoft(od){ return CMP.soft != null ? CMP.soft : !!od && od.W*od.H <= 2228224; }
 /* soft : encodeur logiciel (H.264) s'il existe. Des petits blocs noirs, absents du rush, sont apparus sur une vidéo publiée,
-   calculée dans le navigateur d'un PC : les vidéos Réseaux évitent donc la carte graphique du début à la fin (décodage du rush
+   calculée dans le navigateur d'un ordinateur : les vidéos Réseaux évitent donc la carte graphique du début à la fin (décodage du rush
    par cfgSoft, images en mémoire par softCtx, encodage). La vidéo compilée suit cmpSoft() : en 4K, c'est lent. */
 async function pickEncoder(W, H, br, hevcSrc, soft){
   const big = W*H > 2228224,
@@ -4638,7 +4515,7 @@ async function compileWith(pl, soft){
       for(let j=0;j<it.pieces.length && !CMP.cancel;j++) await piece(it, it.pieces[j]);
       spans.push({it:it, i:i, a:spA, b:out.t/1e6});
       if(encErr) throw encErr;
-      // même nom que le PC : <base>_<numéro>_<nom du passage>
+      // nom : <base>_<numéro>_<nom du passage>
       if(sep && !CMP.cancel){ const sl = slug(label(it.m)); await closeOut(`${cmpName().replace(/\.mp4$/, "")}_${pad(i+1)}${sl ? `_${sl}` : ""}.mp4`); }
     }
     if(CMP.cancel){ await abortOut(); CMP.running = false; CMP.cancel = false; jobView("Setup"); renderCmpSetup(); toast("Calcul annulé."); return; }
@@ -4704,327 +4581,18 @@ async function saveCompiled(){
   cmpAnnexes().forEach((x, i) => { setTimeout(() => { saveFile(x.name, new Blob([x.text], {type:"text/plain"})); }, 800*(i + 1)); });
 }
 
-/* ---------- mode PC (serveur local sur le PC de traitement) ----------
-   api() parle à server.py. srvInit() détecte le serveur et bascule BACKEND. openRemote() charge une intervention
-   (proxies, planches de vignettes, etat.json). pollJob() suit un calcul. Les routes sont décrites dans docs/ARCHITECTURE.md. */
-let SRV = null;          // réponse de api/status quand le programme du PC répond, sinon null
-let SRVD = null;         // nom du dossier de l'intervention ouverte sur le PC, sinon null
-let SRVS = "";           // source ouverte : "" pour les rushs, "compil" pour les vidéos compilées de l'intervention (extraits)
-function srcQ(){ return SRVS ? `&src=${SRVS}` : ""; }
-let listT = 0, saveT = 0, jobT = 0;
-function pcOpen(){ return !!SRVD; }
-async function api(path, body){
-  const r = await fetch(path, body ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)} : {cache:"no-store"});
-  const j = await r.json().catch(() => ({}));
-  if(!r.ok) throw Object.assign(new Error(j.erreur || (`erreur ${r.status}`)), {conflit:!!j.conflit});
-  return j;
-}
-/* ---------- la même intervention ouverte sur deux appareils ----------
-   OPEN décrit l'intervention ouverte : rev = révision de l'état lue ou écrite en dernier, sale = modification pas encore
-   enregistrée, conflit = une autre page a enregistré depuis (plus rien n'est envoyé jusqu'au choix), vu = choix déjà proposé.
-   Le PC refuse (409) un enregistrement parti d'une révision dépassée (etat_verifie). presence() le détecte plus tôt : signe de vie
-   toutes les 20 s, page visible seulement. La version écartée reste sur le PC (etat-ecarte-<date>.json). */
-const PAGE = uid() + uid();
-const AILLEURS = "Cette intervention est aussi ouverte sur un autre appareil ou un autre onglet : modifiez-la chacun votre tour.";
-let OPEN = null;
-function etatOf(){ return {markers:S.markers, meta:S.meta, offsets:S.offsets}; }
-function presence(quitte){
-  const o = OPEN; if(!o) return Promise.resolve();
-  const r0 = o.rev, body = {d:o.d, src:o.src, page:PAGE, quitte:!!quitte};
-  if(quitte) return fetch("api/presence", {method:"POST", keepalive:true, headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)}).catch(() => {});
-  return api("api/presence", body).then(r => {
-    if(OPEN !== o || o.rev !== r0 || o.conflit) return;      // enregistré ou rouvert entre-temps : réponse périmée
-    if(r0 !== "?" && r.rev !== r0 && !r.a_moi){ conflitSet(o); return; }
-    const avant = SAVE.autres; SAVE.autres = r.autres;
-    if(avant !== r.autres) renderSave();
-    if(r.autres && !avant) toast(AILLEURS, "Compris", () => {});
-  }, () => {});
-}
-setInterval(() => { if(!document.hidden) presence(); }, 20000);
-document.addEventListener("visibilitychange", () => { if(!document.hidden) presence(); });
-window.addEventListener("pagehide", () => { presence(true); });
-window.addEventListener("pageshow", e => { if(e.persisted) presence(); });
-/* rien à perdre ici : simple message ; sinon, choix de la version à garder */
-function conflitSet(o){
-  if(OPEN !== o) return;
-  o.conflit = true; SAVE.conf = true; clearTimeout(ficheT); renderSave();
-  if(o.sale) conflitAsk();
-  else toast("Cette intervention vient d'être modifiée sur un autre appareil.", "Recharger", conflitLoad);
-}
-/* une seule ouverture d'office ; pas par-dessus un calcul en cours, on attend la fermeture du dialogue */
-function conflitAsk(){ if(OPEN.vu || $("cmp").open) return; OPEN.vu = true; conflitOpen(); }
-$("cmp").addEventListener("close", () => { if(OPEN && OPEN.conflit && OPEN.sale) conflitAsk(); });
-function conflitOpen(){
-  const o = OPEN, d = $("conflit"); if(!o || !o.conflit || d.open) return;
-  $("cfTxt").textContent = o.sale
-    ? "Un autre appareil a enregistré cette intervention pendant que vous la modifiiez ici. Vos derniers changements ne sont pas encore enregistrés : choisissez la version à garder. L'autre sera mise de côté dans le dossier de l'intervention."
-    : "Un autre appareil a enregistré cette intervention depuis que vous l'avez ouverte. Rechargez-la avant de la modifier. Tout ce que vous aviez fait ici était déjà enregistré.";
-  $("cfMine").hidden = !o.sale; $("cfLoad").textContent = o.sale ? "Prendre l'autre version" : "Recharger";
-  $("cfNb").hidden = true;
-  if(o.sale) api(`api/etat?d=${enc(o.d)}${srcQ()}`).then(st => {
-    $("cfIci").textContent = nMarq(S.markers.length); $("cfPc").textContent = nMarq((st.markers || []).length); $("cfNb").hidden = false;
-  }, () => {});
-  d.showModal(); $("cfLoad").focus();
-}
-function conflitBusy(on){ ["cfLater","cfMine","cfLoad"].forEach(id => { $(id).disabled = on; }); }
-async function conflitLoad(){
-  const o = OPEN; if(!o) return;
-  const tab = Object.keys(STEPS).find(k => $(STEPS[k]).getAttribute("aria-selected") === "true"), t = S.t, sale = o.sale;
-  conflitBusy(true);
-  try {
-    if(sale) await api("api/etat", {d:o.d, src:o.src, etat:etatOf(), page:PAGE, ecarter:true});
-    ["conflit","sheet","fx"].forEach(id => { if($(id).open) $(id).close(); });
-    await new Promise(r => { setTimeout(r, 0); });                  // laisser les dialogues finir de se fermer avant de changer de données
-    await openRemote(o.d, o.src);
-    setTab(tab || "view"); seek(t, false);
-    toast(sale ? "Dernière version chargée. La vôtre est gardée à part sur le PC." : "Dernière version chargée.");
-  } catch(e){ toast(`Rechargement impossible : ${e.message}`); }
-  finally { conflitBusy(false); }
-}
-async function conflitMine(){
-  const o = OPEN; if(!o) return;
-  conflitBusy(true);
-  try {
-    const n = o.n, r = await api("api/etat", {d:o.d, src:o.src, etat:etatOf(), page:PAGE, remplacer:true});
-    o.rev = r.rev; o.conflit = o.vu = false; if(o.n === n) o.sale = false;
-    SAVE.conf = false; SAVE.etat = null; renderSave(); $("conflit").close(); scheduleFiche();
-    toast("Votre version est enregistrée. L'autre est gardée à part sur le PC.");
-  } catch(e){ toast(`Enregistrement impossible : ${e.message}`); }
-  finally { conflitBusy(false); }
-}
-$("cfLater").onclick = () => { $("conflit").close(); };
-$("cfLoad").onclick = conflitLoad;
-$("cfMine").onclick = conflitMine;
-function enc(x){ return encodeURIComponent(x); }
-async function srvInit(){
-  if(!/^https?:$/.test(location.protocol)) return;
-  if(/\.github\.io$/i.test(location.hostname)) return;   // GitHub Pages : pas de PC derrière, la sonde n'y laisserait qu'une erreur 404 en console
-  try { SRV = await api("api/status"); } catch(e){ SRV = null; }
-  if(!SRV || !SRV.ok){ SRV = null; return; }
-  BACKEND = PC;
-  document.body.classList.add("srv");
-  $("localBox").hidden = true; $("srvBox").hidden = false;
-  $("exp").textContent = "Enregistrer la fiche maintenant";
-  $("homeL").textContent = "Interventions"; $("home").setAttribute("aria-label", "Retour à la liste des interventions"); $("home").title = "Retour à la liste des interventions";
-  $("helpHome").textContent = "Le logo et « Interventions », en haut à gauche, ramènent à la liste des interventions. Les marqueurs sont enregistrés dans le dossier de l'intervention.";
-  renderResume();
-  refreshList();
-}
-let IVS = null;            // dernière réponse {st, ivs} de la liste des interventions, gardée pour le filtre
-async function refreshList(){
-  clearTimeout(listT);
-  if(!SRV || SRVD) return;
-  let st, ivs;
-  try { st = await api("api/status"); ivs = (await api("api/interventions")).interventions; }
-  catch(e){ $("srvInfo").hidden = false; $("srvInfo").textContent = "[PC injoignable. Vérifiez qu'il est allumé, puis rechargez la page.]"; listT = setTimeout(refreshList, 5000); return; }
-  IVS = {st:st, ivs:ivs};
-  // l'état technique du PC est replié sous la liste ; seule une panne reste en tête
-  $("srvInfo").hidden = !!st.racine_ok;
-  $("srvInfo").textContent = st.racine_ok ? "" : `[Dossier des rushs introuvable sur le PC : ${st.racine}]`;
-  $("srvSt").hidden = false;
-  $("srvStSum").textContent = `État du PC : en ligne, encodage par ${st.gpu ? "la carte NVIDIA" : "le processeur"}`;
-  $("srvTech").textContent = `Appli v${APP_VERSION}, programme du PC v${st.version || "?"}. Dossier des rushs : ${st.racine}`;
-  const active = renderIvList();
-  listT = setTimeout(refreshList, active ? 2000 : 15000);
-}
-function fold(x){ return String(x).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
-/* rend la liste (filtrée) ; vrai si un calcul est en cours sur une intervention, filtrée ou non */
-function renderIvList(){
-  if(!IVS) return false;
-  const st = IVS.st, ivs = IVS.ivs, fl = $("ivFilter");
-  fl.hidden = ivs.length <= 8 && !fl.value;            // filtre affiché quand la liste devient longue
-  const q = fold(fl.value.trim());
-  let active = false;
-  const rows = ivs.map(iv => {
-    const job = st.travaux.slice().reverse().find(j => j.dossier === iv.nom && j.type === "proxies");
-    const run = job && (job.etat === "attente" || job.etat === "en_cours"); if(run) active = true;
-    const vj = st.travaux.slice().reverse().find(j => j.dossier === iv.nom && j.type === "video");
-    const vrun = vj && (vj.etat === "attente" || vj.etat === "en_cours"); if(vrun) active = true;
-    if(q && fold(iv.nom).indexOf(q) < 0) return "";
-    const todo = iv.videos - iv.proxies;
-    let meta = iv.videos ? `${iv.videos} vidéo${iv.videos > 1 ? "s" : ""}, ${todo ? `${iv.proxies} prête${iv.proxies > 1 ? "s" : ""} sur ${iv.videos}` : "prêtes"}` : "Aucune vidéo dans ce dossier";
-    if(iv.fiche) meta += ", fiche enregistrée"; if(iv.compilation) meta += ", vidéo compilée";
-    let acts = "";
-    if(!run && todo > 0) acts += `<button class="btn small${iv.proxies ? ' ghost' : ' primary'}" data-prep="${esc(iv.nom)}">Préparer</button>`;
-    if(iv.proxies > 0) acts += `<button class="btn small primary" data-open="${esc(iv.nom)}">Ouvrir</button>`;
-    // vidéos compilées de l'intervention : on peut les rouvrir pour en extraire des morceaux, sans repasser par les rushs
-    const cready = iv.compil > 0 && iv.compil_proxies >= iv.compil;
-    const cx = iv.compil > 0 && !(run && job.source === "compil") ? `<div class="ivx"><button class="btn small ghost" data-openc="${esc(iv.nom)}" data-ready="${cready ? 1 : 0}">${cready ? "Extraire des morceaux de la vidéo compilée" : "Préparer la vidéo compilée pour en extraire des morceaux"}</button></div>` : "";
-    const vline = !vj ? "" : vrun ? `<div class="prog"><div class="bar"><i style="width:${Math.round(vj.avance*100)}%"></i></div><small>Vidéo compilée : ${esc(vj.libelle)} (${Math.round(vj.avance*100)} %)</small></div>`
-      : (vj.etat === "erreur" || vj.etat === "interrompu") ? `<div class="prog miss" style="font-size:13px">[Vidéo compilée en échec : ${esc(vj.erreur || "")}]</div>`
-      : vj.etat === "termine" && vj.resultat ? `<div class="prog ok">Dernière vidéo : ${esc(vj.resultat.fichier || `${(vj.resultat.fichiers || []).length} extraits`)}</div>` : "";
-    const prog = run ? `<div class="prog"><div class="bar"><i style="width:${Math.round(job.avance*100)}%"></i></div><small>${esc(job.libelle)} (${Math.round(job.avance*100)} %)</small></div>`
-      : (job && job.etat === "erreur" ? `<div class="prog miss" style="font-size:13px">[Préparation en erreur : ${esc(job.erreur || "")}]</div>` : "");
-    return `<div class="iv"><div class="nm">${esc(iv.nom)}</div><div class="mt">${esc(meta)}</div><div class="acts">${acts}</div>${cx}${prog}${vline}</div>`;
-  }).join("");
-  $("ivList").innerHTML = rows || (q ? `<p class="hint">Aucune intervention ne correspond à « ${esc(fl.value.trim())} ».</p>` : '<p class="hint">Aucun dossier d\'intervention dans le dossier des rushs.</p>');
-  return active;
-}
-$("ivFilter").addEventListener("input", renderIvList);
-$("ivList").addEventListener("click", e => {
-  const pr = e.target.closest("[data-prep]"), op = e.target.closest("[data-open]");
-  if(pr){ api("api/proxies", {d:pr.dataset.prep}).then(() => { toast("Préparation lancée sur le PC."); refreshList(); }, err => { toast(`Impossible : ${err.message}`); }); }
-  if(op){ openRemote(op.dataset.open).catch(err => { toast(`Ouverture impossible : ${err.message}`); }); }
-  const oc = e.target.closest("[data-openc]");
-  if(oc && oc.dataset.ready === "1"){ openRemote(oc.dataset.openc, "compil").catch(err => { toast(`Ouverture impossible : ${err.message}`); }); }
-  else if(oc){ api("api/proxies", {d:oc.dataset.openc, src:"compil"}).then(() => { toast("Préparation de la vidéo compilée lancée sur le PC."); refreshList(); }, err => { toast(`Impossible : ${err.message}`); }); }
-});
-function clearFlight(){
-  v.pause(); v.removeAttribute("src");
-  S.clips.forEach(c => { if(!c.remote) URL.revokeObjectURL(c.url); (c.thumbs || []).forEach(t => { try { if(t.bmp) t.bmp.close(); } catch(e){} }); });
-  S.clips = []; S.tracks = []; S.markers = []; S.meta = {intervention:"",version:0,log:[]}; S.offsets = {}; S.key = null; S.t = 0; S.cur = null; S.zoom = 1;
-  S.verBumped = false; clearTimeout(ficheT); setSave("");
-  CMP.hab = null; CMP.sep = false; CMP.off = {};             // habillage d'office selon la nouvelle source
-  if(typeof PH !== "undefined"){ PH.list.forEach(p => { if(p.thumb && p.thumb !== "x") URL.revokeObjectURL(p.thumb); }); PH.list = []; PH.img = {}; PH.ready = {}; PH.baked = {}; }
-}
-async function openRemote(name, src){
-  const man = await api(`api/manifest?d=${enc(name)}${src ? `&src=${src}` : ""}`);
-  if(!man.clips.length){ toast(src ? "La vidéo compilée n'est pas encore préparée." : "Cette intervention n'est pas encore préparée : touchez Préparer."); return; }
-  clearFlight(); SRVD = name; SRVS = src || ""; clearTimeout(listT);
-  const o = OPEN = {d:name, src:SRVS, rev:"?", n:0, sale:false, conflit:false, vu:false};      // « ? » : état pas lu, il ne sera pas écrasé sans demander
-  S.clips = man.clips.map(m => {
-    const p = parseName(m.nom);
-    return {id:uid(), remote:true, name:m.nom, size:Math.round(m.dur*1000), url:m.proxy, lens:p ? p.lens : "?", auto:!p, dev:p ? null : devName(m.appareil), w:m.w || 0, h:m.h || 0,
-      start:PROD_RE.test(m.nom) ? null : p ? p.start : (m.cree || null), dur:m.dur, ok:m.dur > 0, media:null, thumbs:[], thumbsDone:true, sheet:m.thumbs};
-  });
-  rebuild();
-  phAdd((man.photos || []).map(p => ({
-    name:p.nom,
-    t:p.heure
-  })));
-  let st = {};
-  try { st = await api(`api/etat?d=${enc(name)}${srcQ()}`); o.rev = st.rev || ""; } catch(e){}
-  if(st && Array.isArray(st.markers)){
-    S.markers = st.markers; S.meta = Object.assign({intervention:"",version:0,log:[]}, st.meta || {}); S.offsets = st.offsets || {};
-  } else restore();
-  rebuild();
-  if(!S.meta.intervention) S.meta.intervention = clean(name.replace(/^\d{4}-\d{2}-\d{2}[ _]*/, ""));
-  S.verBumped = false;
-  showApp(); seek(0, false);
-  if(SRVS) setSave("Vidéo compilée ouverte pour en extraire des morceaux : vos marqueurs sont enregistrés sur le PC à chaque modification, à part de ceux des rushs", false, "Enregistrement auto");
-  else setSave("Fiche enregistrée automatiquement dans le dossier de l'intervention à chaque modification", false, "Enregistrement auto");
-  if(S.markers.length) toast(`${nMarq(S.markers.length)} ${S.markers.length > 1 ? "retrouvés" : "retrouvé"} pour cette ${SRVS ? "vidéo" : "intervention"}.`);
-  else if(SRVS) toast("Marquez les morceaux à garder : ils sortiront bruts, sans carton, sans heure et sans logo.");
-  presence();
-  loadSheets();
-}
-function loadImg(url){ return new Promise((res, rej) => { const i = new Image(); i.onload = () => { res(i); }; i.onerror = rej; i.src = url; }); }
-async function loadSheets(){
-  const all = S.clips.slice();
-  let n = 0;
-  const total = all.reduce((t, c) => t + c.sheet.sheets.length, 0);
-  for(let i=0;i<all.length;i++){
-    const c = all[i], sh = c.sheet;
-    for(let si=0; si<sh.sheets.length; si++){
-      if(!S.clips.includes(c)) return;
-      $("thumbProg").textContent = `vignettes ${Math.round(n/Math.max(1,total)*100)} %`;
-      try {
-        const img = await loadImg(sh.sheets[si]);
-        for(let k=0;k<sh.cols*sh.rows;k++){
-          const idx = si*sh.cols*sh.rows + k; if(idx >= sh.count) break;
-          c.thumbs.push({t: idx*sh.every, img:img, sx:(k % sh.cols)*sh.tw, sy:Math.floor(k / sh.cols)*sh.th, w:sh.tw, h:sh.th});
-        }
-      } catch(e){}
-      n++; scheduleStrips();
-    }
-  }
-  $("thumbProg").textContent = "";
-}
-function captureRemote(c, local){
-  // photo pleine résolution extraite du rush d'origine par le PC, déposée dans Photos/
-  toast("Photo pleine résolution en cours sur le PC...");
-  return api("api/photo", {d:SRVD, fichier:c.name, t:local})
-    .then(r => { toast(`Photo enregistrée dans le Drive : ${r.fichier}`); }, e => { toast(`Photo impossible : ${e.message}`); });
-}
-async function runRemote(){
-  const pl = buildPlan(); if(!pl.items.length) return;
-  const od = PC.outSize(), W = od.W, H = od.H, hab = pl.hab;
-  try { await Promise.all([document.fonts.load("40px Anton"), document.fonts.load("600 40px Montserrat"), document.fonts.load("400 40px Montserrat"), document.fonts.load("700 40px Montserrat")]); } catch(e){}
-  const cv = rCanvas(W, H), ctx = cv.getContext("2d");
-  let intro = null, logo = null;
-  if(hab){ drawIntro(ctx, W, H, pl); intro = cv.toDataURL("image/png"); }
-  else { ctx.fillStyle = "#171618"; ctx.fillRect(0, 0, W, H); }
-  const pcv = jobRun(`Le calcul se fait sur le PC. Vous pouvez fermer l'appli : ${pl.sep ? "les fichiers arriveront" : "la vidéo arrivera"} dans le dossier de l'intervention.`, W, H, cmpTitle(hab));
-  pcv.getContext("2d").drawImage(cv, 0, 0, pcv.width, pcv.height);
-  if(hab){ const lg = document.createElement("canvas"); lg.width = lg.height = 256; drawLogo(lg.getContext("2d"), 128, 128, 126); logo = lg.toDataURL("image/png"); }
-  const sprites = {};
-  const items = pl.items.map((it, i) => {
-    // un morceau par fichier et par vitesse, avec les retouches du passage (flous et formes suivis)
-    const o = {titre:`${i+1}. ${label(it.m)} (${clockAbs(it.absA)})`, nom_passage:label(it.m), commentaire:clean(it.m.comment || ""),
-      morceaux:it.pieces.map(p => Object.assign({fichier:p.c.name, debut:p.from, fin:p.to, vitesse:p.vit}, fxPayload(it.m, it.tr.lens, p, sprites)))};
-    if(hab){ drawCard(ctx, W, H, it, i, pl.items.length); o.image = cv.toDataURL("image/png"); o.duree = cardSec(it); }
-    return o;
-  });
-  CMP.lastHab = hab; CMP.lastFmt = CMP.fmt;
-  const job = await api("api/video", {d:SRVD, format:CMP.fmt, nom:cmpName(), titre:`ESAM - ${clean(S.meta.intervention || SRVD)}`, auteur:getAuteur(), habillage:hab, separes:pl.sep,
-    logo:logo, ouverture:intro ? {image:intro, duree:3} : null, sprites:fxSpritesOut(sprites), passages:items});
-  CMP.job = job.id; CMP.running = true;
-  jobProgress(0, "Envoyé au PC");
-  pollJob();
-}
-/* suit un calcul lancé sur le PC (vidéo compilée ou réel) jusqu'à sa fin ; le type du calcul décide du bouton « Recommencer » */
-async function pollJob(){
-  clearTimeout(jobT);
-  if(!CMP.job) return;
-  let st; try { st = await api("api/status"); } catch(e){ jobT = setTimeout(pollJob, 3000); return; }
-  const j = st.travaux.find(x => x.id === CMP.job);
-  if(!j){ CMP.running = false; CMP.job = null; jobError("Le PC ne retrouve plus ce calcul : son programme a sans doute redémarré. Relancez le calcul.", jobClose); return; }
-  const el = (Date.now()/1000 - j.debut), rest = j.avance > 0.03 ? el*(1 - j.avance)/j.avance : 0;
-  jobProgress(j.avance, `${j.libelle} (${Math.round(j.avance*100)} %${rest > 5 ? `, reste environ ${len(rest)}` : ""})`);
-  const back = j.type === "reel" ? jobClose : j.type === "decoupe" ? cutBack : cmpRestart;
-  // fichier produit, lisible depuis le dossier de l'intervention (route /files/ du PC)
-  const fileOf = n => ({name:n, href:`files/${enc(j.dossier || SRVD)}/${enc(n)}`});
-  if(j.etat === "termine"){
-    CMP.running = false; CMP.job = null;
-    const r = j.resultat || {};
-    if(r.decoupe){
-      const fz = r.fichiers.map(f => ({name:`${f.nom} (${fmtSize(f.taille)})`, href:`files/${enc(j.dossier || SRVD)}/${enc(r.sous_dossier)}/${enc(f.nom)}`}));
-      jobDone({onBack:back, files:fz, title:CUT_TITLE, where:`${fz.length} fichier${fz.length > 1 ? "s" : ""} dans le sous-dossier ${r.sous_dossier}`,
-        info:`${fmtSize(r.taille)} au total, recopiés sans réencodage ${enDuree(el)}. ${cutMetaTxt(r.meta)} Ils apparaîtront dans le Drive dès la fin de la synchronisation.`});
-      toast("Rushs découpés.");
-      return;
-    }
-    if(r.extraits){
-      const fx2 = r.fichiers.map(fileOf);
-      jobDone({onBack:back, url:fx2[0] && fx2[0].href, files:fx2, title:"Extraits", where:`${fx2.length} extraits dans le dossier de l'intervention`,
-        info:`${r.largeur} x ${r.hauteur}, ${len(r.duree)} au total, ${r.taille_mo} Mo, calculés ${enDuree(el)}. Ils apparaîtront dans le Drive dès la fin de la synchronisation. L'aperçu montre le premier extrait.`});
-      toast("Extraits prêts.");
-      return;
-    }
-    if(r.fichiers){
-      const many = r.fichiers.length > 1, fs = r.fichiers.map(fileOf), sw = rSensLines();
-      jobDone({onBack:back, url:fs[0] && fs[0].href, files:fs, where:many ? `${r.fichiers.length} vidéos dans le dossier de l'intervention` : "Dans le dossier de l'intervention",
-        info:`${r.largeur} x ${r.hauteur}, ${len(r.duree)} au total, ${r.taille_mo} Mo, calculée${many ? "s" : ""} ${enDuree(el)}.${r.musique ? " Avec la musique." : " Sans musique."} Elle${many ? "s apparaîtront" : " apparaîtra"} dans le Drive dès la fin de la synchronisation.${many ? " L'aperçu montre le premier morceau." : ""}${sw.length ? ` Rappel : ${sw.join(" ; ")}.` : ""}`});
-      toast(many ? "Story prête." : "Réel prêt.");
-      return;
-    }
-    const fs2 = [fileOf(r.fichier)].concat(r.fichier_commentaires ? [fileOf(r.fichier_commentaires)] : [], r.fichier_chapitres ? [fileOf(r.fichier_chapitres)] : []);
-    jobDone({onBack:back, url:fs2[0].href, files:fs2, title:cmpTitle(r.habillage !== false), where:"Dans le dossier de l'intervention", info:`${r.largeur} x ${r.hauteur}, ${len(r.duree)}, ${r.taille_mo} Mo, calculée ${enDuree(el)}.${r.chapitres ? ` ${r.chapitres} chapitres inscrits dans la vidéo.` : ""}${r.fichier_commentaires ? ` ${r.commentaires} commentaire(s) interne(s) dans le fichier de sous-titres, à part de la vidéo.` : ""} Elle apparaîtra dans le Drive dès la fin de la synchronisation.`});
-    toast(r.habillage === false ? "Extraits prêts." : "Vidéo compilée prête.");
-    return;
-  }
-  if(j.etat === "annule"){ CMP.running = false; CMP.job = null; back(); toast("Calcul annulé."); return; }
-  if(j.etat === "interrompu"){ CMP.running = false; CMP.job = null; jobError("Le calcul a été interrompu : le programme du PC a redémarré. Relancez le calcul.", back); return; }
-  if(j.etat === "erreur"){
-    CMP.running = false; CMP.job = null;
-    jobError(`Le calcul a échoué sur le PC : ${String(j.erreur || "erreur inconnue").replace(/\.?$/, ".")} Le détail est dans le fichier derushage.log du PC.`, back);
-    return;
-  }
-  jobT = setTimeout(pollJob, 1500);
-}
-
 /* ---------- découpe des rushs bruts ----------
    Export discret (dernière ligne du menu Exporter) : les rushs d'origine autour d'un instant (tête de lecture ou marqueur),
    avec une marge avant et après, sur toutes les pistes et leur télémétrie .SRT, sans réencodage. La taille affichée est
-   exacte : BACKEND.cutPlan calcule la découpe sans rien écrire, BACKEND.cut l'écrit.
+   exacte : cutPlan calcule la découpe sans rien écrire, cutRun l'écrit.
    Un MP4 ou un MOV est une suite de boîtes (taille, type, contenu) : « mdat » porte les images, « moov » l'index des pistes.
-   mp4Cut garde tels quels les octets des échantillons de la période et ne réécrit que l'index ; dans le navigateur, le
+   mp4Cut garde tels quels les octets des échantillons de la période et ne réécrit que l'index ; le
    fichier produit est un Blob fait de tranches du fichier source (rien n'est chargé en mémoire).
-   mp4Cut, srtCut et cutName sont les miroirs de mp4_cut, srt_cut et cut_name dans server.py : mêmes octets en sortie. */
+   */
 const CUT_TITLE = "Rushs bruts découpés";
-const CUT = {at:"", t0:0, avant:5, apres:2, meta:true, srt:true, off:{}, files:[], plan:null, err:"", seq:0, timer:0, libre:null, outs:null};
+const CUT = {at:"", t0:0, avant:5, apres:2, meta:true, srt:true, off:{}, files:[], plan:null, err:"", seq:0, timer:0, outs:null};
 try { const o = JSON.parse(localStorage.getItem("esam-decoupe") || "{}"); if(o.avant >= 0) CUT.avant = +o.avant; if(o.apres >= 0) CUT.apres = +o.apres; if(o.meta === false) CUT.meta = false; } catch(e){}
-const SRTS = {};          // télémétrie .SRT chargée avec les vidéos (mode navigateur) : nom sans extension, en minuscules -> {file, txt}
+const SRTS = {};          // télémétrie .SRT chargée avec les vidéos : nom sans extension, en minuscules -> {file, txt}
 function stemOf(name){ const i = name.lastIndexOf("."); return (i > 0 ? name.slice(0, i) : name).toLowerCase(); }
 function srtAdd(list){ let n = 0; Array.prototype.forEach.call(list, f => { if(/\.srt$/i.test(f.name) && !/\.commentaires-ESAM\.srt$/i.test(f.name)){ SRTS[stemOf(f.name)] = {file:f, txt:null}; n++; } }); return n; }
 function srtForget(){ Object.keys(SRTS).forEach(k => { delete SRTS[k]; }); }
@@ -5247,8 +4815,7 @@ function mp4Track(b, dv, trak){
 /* Découpe sans réencodage entre a et b (secondes d'affichage). La coupe commence à l'image clé qui précède a.
    Rend {tete : octets à écrire d'abord (ftyp, moov réécrit, en-tête de mdat), plages : [[début, fin]] des octets du
    fichier source à recopier ensuite, taille, debut et fin réels en secondes de la source}.
-   meta false : seules les pistes d'image et de son restent, sans date, appareil, GPS ni piste de données.
-   Miroir de mp4_cut dans server.py. */
+   meta false : seules les pistes d'image et de son restent, sans date, appareil, GPS ni piste de données. */
 function mp4Cut(ftyp, moov, a, b, meta){
   const dv = new DataView(moov.buffer, moov.byteOffset, moov.byteLength), top = mp4Kids(moov, 0, moov.length);
   if(!top.length || top[0].t !== "moov") throw new Error("fichier sans index (moov)");
@@ -5408,7 +4975,7 @@ function mp4Cut(ftyp, moov, a, b, meta){
 function cutBlob(file, k){ return new Blob([k.tete].concat(k.plages.map(r => file.slice(r[0], r[1]))), {type:file.type || "video/mp4"}); }
 
 /* Sous-titres (télémétrie DJI .SRT) de la période a à b, en secondes : blocs gardés, renumérotés, temps ramenés au début
-   de la coupe ; le texte de chaque bloc est gardé tel quel. Miroir de srt_cut dans server.py. */
+   de la coupe ; le texte de chaque bloc est gardé tel quel. */
 const SRT_T = /([0-9]+):([0-9][0-9]):([0-9][0-9])[,.]([0-9][0-9][0-9])[ \t]*-->[ \t]*([0-9]+):([0-9][0-9]):([0-9][0-9])[,.]([0-9][0-9][0-9])/;
 function srtCut(txt, a, b){
   const aMs = Math.floor(a*1000 + 0.5), bMs = Math.floor(b*1000 + 0.5);
@@ -5429,8 +4996,7 @@ function srtCut(txt, a, b){
   return out;
 }
 /* Nom d'un rush découpé à partir de debut secondes. Nom DJI : l'heure du nom avance d'autant, pour que le fichier reste
-   calé sur l'heure réelle quand il est rouvert ; autre nom : suffixe _extrait_HHMMSS (place dans le fichier d'origine).
-   Miroir de cut_name dans server.py. */
+   calé sur l'heure réelle quand il est rouvert ; autre nom : suffixe _extrait_HHMMSS (place dans le fichier d'origine). */
 const DJI_NOM = /^([\s\S]*?DJI_)([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})(_[0-9]{3,4}_[A-Za-z][\s\S]*)$/;
 function cutName(name, debut){
   const sec = Math.max(0, Math.floor(debut + 0.5)), m = DJI_NOM.exec(name);
@@ -5478,7 +5044,7 @@ function cutRefresh(now){
   clearTimeout(CUT.timer); cutRender();
   if(!CUT.files.length) return;
   CUT.timer = setTimeout(() => {
-    BACKEND.cutPlan({meta:CUT.meta, nom:cutFolder(w), files:CUT.files}).then(plan => { if(seq !== CUT.seq) return; CUT.plan = plan; cutRender(); },
+    cutPlan({meta:CUT.meta, nom:cutFolder(w), files:CUT.files}).then(plan => { if(seq !== CUT.seq) return; CUT.plan = plan; cutRender(); },
       e => { if(seq !== CUT.seq) return; CUT.err = errMsg(e); cutRender(); });
   }, now ? 0 : 350);
 }
@@ -5501,15 +5067,13 @@ function cutRender(){
   $("cutTotLbl").textContent = plan && sel.length ? `Total, ${nf(n)}` : "Total";
   $("cutTot").textContent = plan ? (sel.length ? fmtSize(total) : "-") : CUT.files.length && !CUT.err ? "..." : "-";
   chipRow($("cutMeta"), ["Garder","Retirer"], (t, i) => CUT.meta === !i);
-  const short = BACKEND.pc && plan && CUT.libre != null && total > CUT.libre;
-  const note = $("cutNote"); note.classList.toggle("miss", !!CUT.err || short);
+  const note = $("cutNote"); note.classList.toggle("miss", !!CUT.err);
   note.textContent = CUT.err ? `[Tailles non calculées : ${CUT.err}]`
-    : short ? `[Place insuffisante dans le dossier de l'intervention : ${fmtSize(CUT.libre)} libres.]`
-    : `${CUT.meta ? "Images et son recopiés tels quels, avec toutes les pistes du fichier et ses métadonnées." : "Images et son recopiés tels quels ; date, appareil, position GPS et pistes de données du drone sont retirés."}${!CUT.meta && CUT.srt && srts.length ? " Attention : la télémétrie .SRT contient la position GPS." : ""}${plan && !hasSrt ? ` Aucune télémétrie .SRT à côté de ces vidéos${BACKEND.pc ? "" : " (à choisir avec elles)"}.` : ""} La coupe part de l'image clé qui précède le début demandé. ${BACKEND.cutWhere()}`;
-  $("cutGo").disabled = !sel.length || !!short || CMP.running;
+    : `${CUT.meta ? "Images et son recopiés tels quels, avec toutes les pistes du fichier et ses métadonnées." : "Images et son recopiés tels quels ; date, appareil, position GPS et pistes de données du drone sont retirés."}${!CUT.meta && CUT.srt && srts.length ? " Attention : la télémétrie .SRT contient la position GPS." : ""}${plan && !hasSrt ? ` Aucune télémétrie .SRT à côté de ces vidéos (à choisir avec elles).` : ""} La coupe part de l'image clé qui précède le début demandé. ${cutWhere()}`;
+  $("cutGo").disabled = !sel.length || CMP.running;
 }
 function cutShow(){
-  if(!S.clips.length || prodSource() || SRVS){ toast("La découpe porte sur les rushs d'origine."); return; }
+  if(!S.clips.length || prodSource()){ toast("La découpe porte sur les rushs d'origine."); return; }
   if(CMP.running){ jobOpen(); return; }
   v.pause();
   CUT.t0 = S.base + S.t; CUT.at = ""; CUT.outs = null;
@@ -5534,17 +5098,16 @@ $("cutList").addEventListener("change", e => {
 $("cutMeta").addEventListener("click", e => { const b = e.target.closest(".chip"); if(!b) return; CUT.meta = !+b.dataset.k; cutKeep(); cutRefresh(true); });
 $("cutGo").onclick = () => {
   const sel = cutSel(); if(!sel.length) return;
-  BACKEND.busy(true);
-  BACKEND.cut({meta:CUT.meta, srt:CUT.srt, nom:cutFolder(cutWindow()), sel:sel}).then(() => { BACKEND.busy(false); }, err => {
-    BACKEND.busy(false); CMP.running = false;
+  localBusy(true);
+  cutRun({meta:CUT.meta, srt:CUT.srt, nom:cutFolder(cutWindow()), sel:sel}).then(() => { localBusy(false); }, err => {
+    localBusy(false); CMP.running = false;
     try { console.error(err); } catch(e){}
     jobError(`La découpe n'a pas pu être faite : ${errMsg(err)}.`, cutBack);
   });
 };
 function cutMetaTxt(meta){ return meta ? "Métadonnées d'origine gardées." : "Sans date, appareil ni position GPS."; }
 
-/* ----- navigateur ----- */
-async function cutPlanLocal(spec){
+async function cutPlan(spec){
   const out = [];
   for(let i=0;i<spec.files.length;i++){
     const c = spec.files[i].c, r = {};
@@ -5564,7 +5127,7 @@ async function cutPlanLocal(spec){
   }
   return out;
 }
-function cutWhereLocal(){
+function cutWhere(){
   return S.dirHandle ? "Les fichiers seront écrits dans un sous-dossier du dossier des rushs." : canDir ? "Vous choisirez le dossier où les écrire." : "Les fichiers seront à enregistrer un par un.";
 }
 const CUT_STOP = {};          // annulation pendant l'écriture
@@ -5579,7 +5142,7 @@ async function cutWrite(dir, name, blob, tick){
     throw e;
   }
 }
-async function cutRunLocal(spec){
+async function cutRun(spec){
   let dir = S.dirHandle || null;
   if(!dir && canDir){
     try { dir = await window.showDirectoryPicker({id:"esam-decoupe", mode:"readwrite"}); }
@@ -5623,23 +5186,6 @@ async function cutSaveAll(){
   toast(outs.length > 1 ? "Fichiers enregistrés." : "Fichier enregistré.");
 }
 
-/* ----- PC ----- */
-async function cutPlanRemote(spec){
-  const r = await api("api/decoupe", {d:SRVD, essai:true, meta:spec.meta, nom:spec.nom, fichiers:spec.files.map(f => ({fichier:f.c.name, debut:f.from, fin:f.to}))});
-  CUT.libre = r.libre;
-  return r.fichiers.map(x => ({out:x.sortie, debut:x.debut, fin:x.fin, size:x.taille, srt:x.srt ? {out:x.srt.sortie, size:x.srt.taille} : null, err:x.erreur}));
-}
-async function cutRunRemote(spec){
-  const job = await api("api/decoupe", {d:SRVD, nom:spec.nom, meta:spec.meta, srt:spec.srt, fichiers:spec.sel.map(x => ({fichier:x.f.c.name, debut:x.f.from, fin:x.f.to}))});
-  CMP.job = job.id; CMP.running = true;
-  jobRun("La découpe se fait sur le PC. Vous pouvez fermer l'appli : les fichiers arriveront dans le dossier de l'intervention.", 0, 0, CUT_TITLE);
-  jobProgress(0, "Envoyé au PC");
-  pollJob();
-}
-
-/* ---------- moteur de calcul : navigateur (LOCAL) ou PC (PC) ---------- */
-/* Les deux moteurs exposent la même interface. BACKEND vaut LOCAL au chargement et passe à PC dans srvInit()
-   quand server.py répond. Le reste du code ne teste jamais le mode : il appelle BACKEND. */
 /* calcul dans le navigateur : avertissement avant de quitter la page et écran maintenu allumé (Wake Lock) tant qu'il tourne */
 const GUARD = {on:false, lock:null, asking:false};
 function guardUnload(e){ e.preventDefault(); e.returnValue = ""; return ""; }
@@ -5660,69 +5206,12 @@ function localBusy(on){
   if(GUARD.lock){ const l = GUARD.lock; GUARD.lock = null; l.release().catch(() => {}); }
 }
 document.addEventListener("visibilitychange", guardWake);   // le verrou d'écran tombe quand la page est cachée : le reprendre au retour
-const LOCAL = {
-  pc:false,
-  saveState:function(){},                 // le navigateur n'a que localStorage et la fiche (persist)
-  capture:captureLocal,                   // photo décodée dans le navigateur (WebCodecs)
-  compile:runCompile,                     // vidéo compilée par WebCodecs + mp4-muxer
-  outSize:outDims,                        // taille de la vidéo compilée : celle des rushs (recadrée en 9:16 en vertical)
-  reel:runReelLocal,                      // réel ou story rendus par le navigateur
-  busy:localBusy,                         // calcul en cours : avertir avant de fermer l'onglet, garder l'écran allumé
-  cutPlan:cutPlanLocal,                   // découpe des rushs bruts : tailles exactes, lues dans l'index des fichiers choisis
-  cut:cutRunLocal,                        // écrite dans un dossier (Chrome, Edge sur ordinateur) ou proposée à l'enregistrement
-  cutWhere:cutWhereLocal,                 // phrase qui dit où iront les fichiers
-  compileFailed:function(msg){ jobError(`La vidéo n'a pas pu être fabriquée dans ce navigateur : ${msg}. Réessayez, ou faites le calcul sur le PC de traitement. (Appli v${APP_VERSION}, stockage : ${CMP.store || "?"})`, cmpRestart); },
-  reset:function(){}
-};
-let PC = {
-  pc:true,
-  saveState:function(){                   // etat.json dans le dossier de l'intervention, avec un délai de regroupement
-    const o = OPEN; if(!SRVD || !o) return;
-    clearTimeout(saveT);
-    o.sale = true; o.n++;
-    if(o.conflit){ conflitAsk(); return; }
-    const etat = etatOf(), n = o.n;         // pris maintenant : revenir à la liste vide S avant la fin du délai
-    saveT = setTimeout(() => {
-      api("api/etat", {d:o.d, src:o.src, etat:etat, base:o.rev, page:PAGE})
-        .then(r => {
-          o.rev = r.rev; if(o.n === n) o.sale = false;
-          if(OPEN === o && SAVE.etat){ SAVE.etat = null; renderSave(); }
-        })
-        .catch(e => {
-          if(OPEN !== o){                   // intervention déjà quittée : garder le travail à part, ou au moins le dire
-            const non = () => { toast(`Dernières modifications de « ${o.d} » non enregistrées sur le PC.`); };
-            if(e.conflit) api("api/etat", {d:o.d, src:o.src, etat:etat, page:PAGE, ecarter:true})
-              .then(() => { toast(`« ${o.d} » a été modifiée ailleurs : vos dernières modifications sont gardées à part sur le PC.`); }, non);
-            else non();
-            return;
-          }
-          if(e.conflit){ conflitSet(o); return; }
-          if(!SAVE.etat) toast("Sauvegarde sur le PC impossible, nouvel essai automatique.");
-          const n = new Date();
-          SAVE.etat = `[Travail non enregistré sur le PC depuis ${pad(n.getHours())}:${pad(n.getMinutes())} : le PC ne répond pas. Nouvel essai toutes les 15 s et à chaque modification. Ne fermez pas cette page.]`;
-          renderSave();
-          clearTimeout(saveT); saveT = setTimeout(() => { PC.saveState(); }, 15000);
-        });
-    }, 700);
-  },
-  capture:function(tr, t){ const c = clipAt(tr, t); return c && c.remote ? captureRemote(c, t - c.s) : captureLocal(tr, t); },
-  compile:runRemote,
-  outSize:function(){ return CMP.fmt === "v" ? {W:1080, H:1920} : {W:1920, H:1080}; },     // cartons et ouverture envoyés au PC à cette taille
-  reel:runReelRemote,
-  busy:function(){},                      // le calcul tourne sur le PC : l'appli peut être fermée
-  cutPlan:cutPlanRemote,                  // découpe des rushs bruts : tailles demandées au PC (api/decoupe, essai)
-  cut:cutRunRemote,                       // calcul « decoupe » sur le PC, suivi par pollJob
-  cutWhere:function(){ return "Les fichiers iront dans un sous-dossier du dossier de l'intervention."; },
-  compileFailed:function(msg){ jobView("Setup"); toast(`Le PC n'a pas pu lancer le calcul : ${msg}. Réessayez dans un instant.`); },
-  reset:function(){ presence(true); OPEN = null; SRVD = null; SRVS = ""; refreshList(); }
-};
-let BACKEND = LOCAL;
 /* ---------- réel et story (vertical 9:16), vidéo LinkedIn (4:5 ou carré) ----------
    Réglages dans S.meta.reel (voir reelData et docs/ARCHITECTURE.md). Le format (r.fmt) fixe RW x RH : tout le reste
    (cadre, aperçu, calques, rendu) suit ces deux valeurs ; la story n'existe qu'en 9:16. reelPlan() transforme le montage en segments avec
    leur position dans le réel ; rLayers() liste les calques (logo, accéléré, textes, éléments, titre) dessinés par drawLayers().
-   Le même code dessine l'aperçu, le rendu navigateur (rRender) et les calques PNG envoyés au PC (runReelRemote). */
-/* formats de sortie : taille, préfixe et suffixe du nom de fichier, libellés (miroir de REEL_FMTS dans server.py) */
+   Le même code dessine l'aperçu et le rendu (rRender). */
+/* formats de sortie : taille, préfixe et suffixe du nom de fichier, libellés */
 const RFMTS = {reel:{w:1080, h:1920, nom:"Reel", suf:"", lib:"Réel 9:16", quoi:"Réel"},
                li:{w:1080, h:1350, nom:"LinkedIn", suf:"", lib:"LinkedIn 4:5", quoi:"Vidéo LinkedIn"},
                carre:{w:1080, h:1080, nom:"LinkedIn", suf:"_carre", lib:"LinkedIn carré 1:1", quoi:"Vidéo LinkedIn"}};
@@ -5730,8 +5219,8 @@ const RFMTK = ["reel","li","carre"];
 const RFMTT = {reel:"Instagram et Facebook : réel, ou story découpée en morceaux de 60 s", li:"Fil LinkedIn : vertical 4:5, la plus grande place sur téléphone sans être recadrée", carre:"Fil LinkedIn : carré, en entier sur téléphone comme sur ordinateur"};
 let RW = 1080, RH = 1920;
 const RFIN = 3, RSTORY = 60, RSPEEDS = [1,2,4,8], RZOOM = 0.08;
-/* cadre : zoom maximal (miroir de REEL_ZMAX), fond « image entière » calculé au 1/RBGDIV du format, flou RBGSIG px à cette
-   taille, assombri à RBGDARK (miroir de reel_backdrop dans server.py) */
+/* cadre : zoom maximal, fond « image entière » calculé au 1/RBGDIV du format, flou RBGSIG px à cette
+   taille, assombri à RBGDARK */
 const RZMAX = 4, RBGDIV = 8, RBGSIG = 3, RBGDARK = 0.55;
 const RTDURS = [3,5,8,0], RXDURS = [0,3,5,8], RPDURS = [2,3,4,5,6,8], RLOGOS = ["cartouche","logo","non"];
 /* places par défaut (centre en fraction de l'image, taille) : hors des zones couvertes par Instagram (haut, bas, bord droit).
@@ -5782,7 +5271,7 @@ const RCOLS = [["Blanc","#ffffff"],["Jaune","#F9DD10"],["Bleu","#A8C8FB"],["Roug
 const RKINDS = {texte:"Texte", fleche:"Flèche", cercle:"Cercle", cadre:"Cadre"}, REDURS = [2,3,5,8,0];
 const REEL = {sel:null, tool:null, aim:null, colBusy:false, mode:"cadrage", playEnd:0, t:0, o:0, playing:false, cur:null, music:null, drag:null, raf:0, out:null, fonts:false, lsel:null, ldrag:null, boxes:[], guides:[], ptrs:{}, dim:null, grid:false};
 try { REEL.grid = localStorage.getItem("esam-grille") === "1"; } catch(e){}
-/* photos JPEG utilisables dans le réel : {name, t (heure de prise si connue), file (mode navigateur), thumb} */
+/* photos JPEG utilisables dans le réel : {name, t (heure de prise si connue), file, thumb} */
 let PH = {list:[], img:{}, ready:{}, baked:{}};
 const rv = document.createElement("video");rv.muted = true;rv.playsInline = true;rv.preload = "auto";rv.setAttribute("playsinline", "");
 const ra = document.createElement("audio");ra.preload = "auto";
@@ -5877,7 +5366,7 @@ function rTrack(it){
   const x = tracksByCam().find(y => rHas(y.tr, it)); return x ? x.tr : null;
 }
 function rPieces(it, tr, decode){
-  return tr.clips.filter(c => c.ok && c.s < it.z && c.e > it.a && (!decode || (c.media && !c.noDecode) || c.remote))
+  return tr.clips.filter(c => c.ok && c.s < it.z && c.e > it.a && (!decode || (c.media && !c.noDecode)))
     .sort((x, y) => x.s - y.s)
     .map(c => ({
     c:c,
@@ -5909,7 +5398,7 @@ function reelPlan(decode){
   const fin = r.fin.on ? RFIN : 0;
   return {r:r, segs:segs, clips:pos, fin:fin, total:pos + fin, skipped:skipped};
 }
-/* instants de coupe de la story (miroir de story_cuts dans server.py) */
+/* instants de coupe de la story */
 function storyCuts(pl){
   const bounds = pl.segs.map(s => s.out0).concat([pl.clips]);
   const cuts = [0];
@@ -5922,7 +5411,7 @@ function storyCuts(pl){
   cuts.push(pl.total);
   return cuts;
 }
-/* points de suivi {t, x, y...} : valeur du champ f à l'instant t (miroir de key_expr et de key_at dans server.py). Départ et
+/* points de suivi {t, x, y...} : valeur du champ f à l'instant t. Départ et
    arrivée adoucis entre deux points posés à la main ; ligne droite après un point marqué l:1 (suivi automatique : les points
    sont assez serrés pour dessiner la trajectoire, un lissage entre eux la ferait avancer par à-coups) */
 function rKeyAt(k, t, f, def){
@@ -5962,7 +5451,7 @@ function rCamPut(it, t, o){
 /* cadre qui suit un sujet : it.suivi = {k : trajectoire du sujet [{t, x, y}] en fraction de l'image, z : zoom, dx, dy : décalage du
    centre du cadre par rapport au sujet, ar : proportions de l'image, lens : caméra, lo, hi : plage suivie, t0, b : départ du
    suivi}. Les points de cadrage (it.keys) en sont déduits : mouvement adouci comme celui d'un cadreur (RSUIV secondes),
-   recalculé quand le zoom, le décalage ou le format change. Le PC ne reçoit que it.keys. */
+   recalculé quand le zoom, le décalage ou le format change. */
 const RSUIV = 0.7;
 function rSuiviKeys(it){
   const f = it.suivi, n = Math.max(2, Math.ceil((f.hi - f.lo)*8) + 1), at = [], cr = rCrop(f.ar, 1, 0.5, 0.5, f.z), r4 = v => Math.round(v*1e4)/1e4;
@@ -5983,7 +5472,7 @@ function rSuiviPut(it, t, o){
   }
   it.keys = rSuiviKeys(it);
 }
-/* cadre au format de sortie (RW x RH) dans l'image source sw x sh (miroir de crop_box dans server.py) : au zoom 1, le plus
+/* cadre au format de sortie (RW x RH) dans l'image source sw x sh : au zoom 1, le plus
    grand possible dans l'image ; zoom z (zf à RZMAX), côtés divisés par z ; zf = « image entière » : toute l'image tient dans le
    cadre. sx, sy : coin du cadre dans l'image (négatif quand le cadre déborde) ; free, freeY : course (négative si débord) ;
    out : le cadre déborde de l'image, le reste du format reçoit l'image floutée (rBackdrop). */
@@ -5996,7 +5485,7 @@ function rCrop(sw, sh, x, y, z){
     free:sw - cw, freeY:sh - ch, z:zz, zf:zf, out:cw > sw + 0.5 || ch > sh + 0.5};
 }
 /* fond « image entière » : la source qui couvre le rectangle (X, Y, W, H), réduite, floutée et assombrie, comme le font les
-   réseaux (miroir de reel_backdrop dans server.py : réduction à 1/RBGDIV, flou de RBGSIG px, luminosité x RBGDARK) */
+   réseaux */
 let rBgA = null, rBgB = null;
 function rBackdrop(ctx, X, Y, W, H, src, sw, sh, rot){
   const w = Math.max(2, Math.round(W/RBGDIV)), h = Math.max(2, Math.round(H/RBGDIV)), m = RBGSIG*3, w2 = w + 2*m, h2 = h + 2*m;
@@ -6015,7 +5504,7 @@ function rBackdrop(ctx, X, Y, W, H, src, sw, sh, rot){
 }
 
 /* zones de flou : hauteur s x hauteur de l'image, largeur = hauteur x ar, centre suivi par des points {t, x, y} en fraction
-   de l'image source (miroir de zone_box et des clip() de blur_chain dans server.py) */
+   de l'image source */
 const RBLUR = 0.1, RFEATHER = 0.4, RFEATHER2 = 0.15, RPIX = 8;
 let rTmpC = null, rTmpS = null;
 let rFilterOk = null;
@@ -6023,7 +5512,7 @@ function rZone(z, t, sw, sh){
   const h = clamp((z.s || 0.2)*sh, 4, sh), w = clamp(h*(z.ar || 1), 4, sw);
   return {x:clamp(rKeyAt(z.keys, t, "x", 0.5)*sw - w/2, 0, sw - w), y:clamp(rKeyAt(z.keys, t, "y", 0.5)*sh - h/2, 0, sh - h), w:w, h:h};
 }
-/* flou d'une zone du canevas, aux bords fondus (même rendu que blur_chain et blur_mask du PC) :
+/* flou d'une zone du canevas, aux bords fondus :
    forme "ellipse" (visage) ou "rect" (plaque) ; mode "doux" (flou gaussien, écart type RBLUR x petit côté) ou "pixel"
    (mosaïque de RPIX carreaux sur le petit côté). Fondu : RFEATHER du rayon pour l'ovale doux, RFEATHER2 sinon. */
 function softBlur(ctx, x, y, w, h, forme, mode){
@@ -6278,14 +5767,14 @@ function phFiles(files){
     t:f.lastModified/1000
   })));
 }
-function phUrl(p, taille){ return `api/image?d=${enc(SRVD)}&f=${enc(p.name)}&taille=${taille}`; }
+function loadImg(url){ return new Promise((res, rej) => { const i = new Image(); i.onload = () => { res(i); }; i.onerror = rej; i.src = url; }); }
 function phReady(p){ return p ? PH.ready[p.name] || null : null; }
-/* image redressée, 3200 px au plus : copie préparée par le PC, ou fichier lu dans le navigateur */
+/* image redressée, 3200 px au plus */
 function phImage(p){
   if(!PH.img[p.name]) PH.img[p.name] = (async () => {
-    const url = p.file ? URL.createObjectURL(p.file) : phUrl(p, "moyenne");
+    const url = URL.createObjectURL(p.file);
     let im;
-    try { im = await loadImg(url); } finally { if(p.file) URL.revokeObjectURL(url); }
+    try { im = await loadImg(url); } finally { URL.revokeObjectURL(url); }
     const w = im.naturalWidth, h = im.naturalHeight, k = Math.min(1, 3200/Math.max(w, h));
     if(k < 1){ const c = rCanvas(Math.round(w*k), Math.round(h*k)); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); im = c; }
     PH.ready[p.name] = im;
@@ -6298,7 +5787,7 @@ async function phThumbs(){
   if(phThumbBusy) return; phThumbBusy = true;
   try {
     for(let i=0;i<PH.list.length;i++){
-      const p = PH.list[i]; if(!p.file || p.thumb) continue;
+      const p = PH.list[i]; if(p.thumb) continue;
       const url = URL.createObjectURL(p.file);
       try {
         const im = await loadImg(url), k = 240/Math.max(im.naturalWidth, im.naturalHeight), c = rCanvas(Math.round(im.naturalWidth*k), Math.round(im.naturalHeight*k));
@@ -6310,7 +5799,7 @@ async function phThumbs(){
     }
   } finally { phThumbBusy = false; }
 }
-function phThumbSrc(p){ return p.file ? (p.thumb && p.thumb !== "x" ? p.thumb : "") : phUrl(p, "petite"); }
+function phThumbSrc(p){ return p.thumb && p.thumb !== "x" ? p.thumb : ""; }
 
 /* ----- lecture et image du montage -----
    Une seule image, au format de sortie : elle montre le rendu final (cadre, retouches, titre, logo, textes, éléments) et
@@ -6426,12 +5915,7 @@ function rToSeq(){
   const s = rSelItem(); if(s) rSeekCadrage(s.photo ? 0 : REEL.t, false);
   renderReel();
 }
-function rMusicUrl(){
-  const r = reelData();
-  if(REEL.music && REEL.music.url) return REEL.music.url;
-  if(pcOpen() && r.musique && r.musique.fichier) return `files/${enc(SRVD)}/.derushage/${enc(r.musique.fichier)}`;
-  return null;
-}
+function rMusicUrl(){ return REEL.music ? REEL.music.url : null; }
 function rMusicSync(force){
   const url = REEL.mode === "apercu" ? rMusicUrl() : null;
   if(!url || !REEL.playing){ if(!ra.paused) ra.pause(); return; }
@@ -6603,7 +6087,7 @@ function rHandles(b){
   const y1 = clamp(b.y + b.h + 6, 3*m, H - m);
   return {s:{x:x, y:y1}, r:o && o.kind && o.kind !== "texte" && !(o.kind === "cercle" && b.o && (o.ar || 1.3) === 1) ? {x:x, y:Math.min(clamp(b.y - 6, m, H - m), y1 - 2*m)} : null};
 }
-/* repères dessinés sur l'image seulement, jamais dans la vidéo (rRender et les calques du PC n'y passent pas) : grille,
+/* repères dessinés sur l'image seulement, jamais dans la vidéo (rRender n'y passe pas) : grille,
    contour des flous pendant leur réglage, élément choisi et ses poignées, guides d'aimantation, zone visée, bord rouge hors
    de la séquence retenue */
 function rOverlays(W, H, out){
@@ -6990,7 +6474,7 @@ function renderReel(){
   if(story && nst > 1) tips.push(`story en ${nst} morceaux de 60 s au plus`);
   if(pl.skipped) tips.push(`${pl.skipped} séquence(s) sans image ignorée(s)`);
   if(pl.total > 90) tips.push(`au-delà d'une minute et demie, ${story ? "un réel" : "une vidéo"} est rarement regardé${story ? "" : "e"} jusqu'au bout`);
-  $("rEst").textContent = empty ? "Ajoutez au moins une séquence." : `${F.quoi} de ${len(pl.total)}, ${pcOpen() ? "calculé sur le PC en pleine résolution." : "calculé dans ce navigateur : gardez l'onglet ouvert."}`+(tips.length ? ` Attention : ${tips.join(" ; ")}.` : "");
+  $("rEst").textContent = empty ? "Ajoutez au moins une séquence." : `${F.quoi} de ${len(pl.total)}, calculé dans ce navigateur : gardez l'onglet ouvert.`+(tips.length ? ` Attention : ${tips.join(" ; ")}.` : "");
   sensWarn($("rSensW"), empty ? [] : rSensLines(), "");
   // image
   const noItem = !it && REEL.mode !== "apercu";
@@ -7008,11 +6492,9 @@ function renderPhotos(){
     return `<li><button type="button" data-rph="${esc(p.name)}" title="${esc(p.name)}"><img alt="" loading="lazy" data-ph="${esc(p.name)}" src="${esc(phThumbSrc(p))}"><small>${esc(when)}</small></button></li>`;
   }).join("");
   $("rPhSum").textContent = free.length ? `Photos à ajouter (${free.length})` : "Photos";
-  $("rPhEmpty").textContent = PH.list.length ? (free.length ? "" : "Toutes les photos sont déjà dans le montage.")
-    : pcOpen() ? "Aucune photo JPEG dans le dossier de l'intervention ni dans son sous-dossier Photos." : "Aucune photo chargée.";
+  $("rPhEmpty").textContent = PH.list.length ? (free.length ? "" : "Toutes les photos sont déjà dans le montage.") : "Aucune photo chargée.";
   $("rPhEmpty").hidden = !$("rPhEmpty").textContent;
-  $("rPhPick").hidden = !!pcOpen();
-  if(PH.list.some(p => p.file && !p.thumb)) phThumbs();
+  if(PH.list.some(p => !p.thumb)) phThumbs();
 }
 function rTextCtl(it){
   return `<div class="grp"><div class="rlhead"><label class="lbl" for="rTexte">Texte de la séquence</label><button type="button" class="btn small ghost" data-rplace="txt:${it.id}"${it.texte ? "" : " hidden"}>Placer, taille, couleur</button></div><input class="field" id="rTexte" maxlength="90" autocomplete="off" placeholder="Ex. : ${esc(rLabel(it))}" value="${esc(it.texte || "")}"><div id="rTexteOpt"${it.texte ? "" : " hidden"}><div class="chips" style="margin-top:8px" role="group" aria-label="Durée du texte">${RXDURS.map(d => `<button type="button" class="chip" data-rtdur="${d}" aria-pressed="${(it.tDur || 0) === d}">${d ? `${d} s` : 'Toute la séquence'}</button>`).join("")}</div><p class="hint">Un texte plus long que la séquence continue sur les suivantes.</p></div></div>`;
@@ -7089,8 +6571,7 @@ function renderReelEdit(){
 function renderMusic(){
   const r = reelData(), el = $("rMusInfo"), has = !!(REEL.music || r.musique);
   el.classList.remove("miss");
-  if(REEL.music) el.textContent = REEL.music.name+(pcOpen() ? (r.musique && r.musique.fichier ? ", envoyée sur le PC" : ", envoi sur le PC...") : "");
-  else if(r.musique && r.musique.fichier && pcOpen()) el.textContent = `${r.musique.nom}, sur le PC`;
+  if(REEL.music) el.textContent = REEL.music.name;
   else if(r.musique){ el.textContent = `[Musique « ${r.musique.nom} » à choisir à nouveau sur cet appareil]`; el.classList.add("miss"); }
   else el.textContent = "Aucune : vidéo sans son.";
   $("rMusDel").hidden = !has;
@@ -7645,12 +7126,7 @@ $("rMusIn").addEventListener("change", e => {
   if(f.size > 60*1048576){ toast("Fichier trop lourd (60 Mo maximum)."); return; }
   rMusicSet(f); rMusicKeep(f);
   const r = reelData(); r.musique = {nom:clean(f.name)}; rSave(); renderMusic();
-  if(pcOpen()){
-    fetch(`api/musique?d=${enc(SRVD)}&nom=${enc(f.name)}`, {method:"POST", headers:{"Content-Type":"application/octet-stream"}, body:f})
-      .then(res => res.json().then(j => { if(!res.ok) throw new Error(j.erreur || `erreur ${res.status}`); return j; }))
-      .then(j => { reelData().musique = {nom:clean(f.name), fichier:j.fichier}; rSave(); renderMusic(); toast("Musique envoyée sur le PC."); },
-            err => { toast(`Envoi de la musique impossible : ${err.message}`); });
-  } else toast("Musique ajoutée. Elle reste sur cet appareil et sera retrouvée avec l'intervention.");
+  toast("Musique ajoutée. Elle reste sur cet appareil et sera retrouvée avec l'intervention.");
 });
 $("rMusDel").onclick = () => {
   rMusicSet(null); reelData().musique = null; rSave(); renderMusic();
@@ -7869,7 +7345,7 @@ function rKeyMove(e){
   rCamPut(it, tc, {x:clamp(c.x - d[0]*st*sx, 0, 1), y:clamp(c.y - d[1]*st*sy, 0, 1)});
   rDraw(); rBar(); rKeySave(true); return true;
 }
-/* raccourcis de l'onglet Réseaux (affichés sur PC sous la lecture) */
+/* raccourcis de l'étape Réseaux (affichés sur grand écran sous la lecture) */
 document.addEventListener("keydown", e => {
   if($("reel").hidden || document.querySelector("dialog[open]") || e.defaultPrevented) return;
   if(REEL.aim && e.key === "Escape"){ e.preventDefault(); rAim(null); return; }
@@ -7892,49 +7368,10 @@ document.addEventListener("keydown", e => {
   else if(e.key === "Escape" && REEL.tool && !rWide()) rTool(null);
 });
 
-/* ----- calcul : mode PC ----- */
+/* ----- calcul ----- */
 function rBaseName(story){ const F = RFMTS[reelData().fmt]; return story ? outName("Story") : outName(F.nom, F.suf); }
 function rWhat(story){ return story ? "Story" : RFMTS[reelData().fmt].quoi; }
 function rCanvas(W, H){ const c = document.createElement("canvas"); c.width = W; c.height = H; return c; }
-async function runReelRemote(story){
-  const pl = reelPlan(false); if(!pl.segs.length) return;
-  const r = pl.r;
-  if(r.musique && !r.musique.fichier){ toast("La musique n'est pas encore sur le PC : choisissez-la à nouveau ou retirez-la."); return; }
-  await rFonts();
-  const cv = rCanvas(RW, RH), ctx = cv.getContext("2d"), segs = [], sprites = {};
-  function rel(keys, a, f){ return (keys || []).map(k => { const o = {t:Math.round((k.t - a)*1000)/1000}; f.forEach(n => { o[n] = k[n]; }); if(k.l) o.l = 1; return o; }); }
-  for(let i=0;i<pl.segs.length;i++){
-    const sg = pl.segs[i];
-    if(sg.photo){
-      // photo cadrée et floutée par le navigateur, zoom lent fait par le PC
-      drawPhoto(ctx, RW, RH, await phImage(sg.photo), {id:sg.it.id, photo:sg.it.photo, x:sg.it.x, y:sg.it.y, z:sg.it.z, flous:sg.it.flous, zoom:false}, 0, 1);
-      segs.push({type:"photo", image:cv.toDataURL("image/jpeg", 0.92), duree:sg.dur, zoom:sg.it.zoom !== false, nom:rLabel(sg.it)});
-      continue;
-    }
-    // un morceau par fichier et par vitesse ; cadrage du réel et retouches du passage (flous et formes suivis)
-    segs.push({type:"video", nom:label(sg.m), morceaux:sg.pieces.map(p => Object.assign({fichier:p.c.name, debut:p.from, fin:p.to, vitesse:p.vit,
-      cles:rel(sg.it.keys, p.c.s + p.from, ["x","y","z"])}, fxPayload(sg.m, sg.tr.lens, p, sprites)))});
-  }
-  const L = rLayers(pl),
-        calques = L.map(l => {
-          ctx.clearRect(0, 0, RW, RH); l.draw(ctx, RW, RH);
-          return {image:cv.toDataURL("image/png"), debut:Math.round(l.a*1000)/1000, fin:Math.round(l.b*1000)/1000, fi:l.fi || 0, fo:l.fo || 0};
-        });
-  let fin = null;
-  if(r.fin.on){ drawFin(ctx, RW, RH, r); fin = {image:cv.toDataURL("image/png"), duree:RFIN}; }
-  const pcv = jobRun("Le calcul se fait sur le PC. Vous pouvez fermer l'appli : la vidéo arrivera dans le dossier de l'intervention.", RW, RH, rWhat(story));
-  ctx.fillStyle = "#222"; ctx.fillRect(0, 0, RW, RH);
-  if(pl.segs[0].photo) drawPhoto(ctx, RW, RH, await phImage(pl.segs[0].photo), pl.segs[0].it, 0, pl.segs[0].dur);
-  drawLayers(ctx, RW, RH, L, Math.min(1, pl.clips/2));
-  pcv.getContext("2d").drawImage(cv, 0, 0, pcv.width, pcv.height);
-  const job = await api("api/reel", {d:SRVD, mode:story ? "story" : "reel", format:r.fmt, largeur:RW, hauteur:RH, nom:rBaseName(story), titre_video:`ESAM - ${clean(S.meta.intervention || SRVD)}`,
-    segments:segs, sprites:fxSpritesOut(sprites), calques:calques, fin:fin, musique:r.musique && r.musique.fichier ? {fichier:r.musique.fichier, debut:r.musDebut || 0} : null, story_max:RSTORY});
-  CMP.job = job.id; CMP.running = true;
-  jobProgress(0, "Envoyé au PC");
-  pollJob();
-}
-
-/* ----- calcul : mode navigateur ----- */
 async function pickAudio(){
   const c = [{codec:"mp4a.40.2", mux:"aac", label:"AAC"}, {codec:"opus", mux:"opus", label:"Opus"}];
   if(typeof AudioEncoder === "undefined") return null;
@@ -7958,7 +7395,8 @@ async function rMusicPcm(total, offset){
   const out = await oc.startRendering();
   return {sr:sr, l:out.getChannelData(0), r:out.getChannelData(1), n:n};
 }
-async function runReelLocal(story){
+async function runReel(story){
+  await rMusicBack();
   const pl = reelPlan(true);
   if(!pl.segs.length){ toast("Aucun passage décodable dans ce navigateur."); return; }
   if(typeof VideoEncoder === "undefined" || typeof Mp4Muxer === "undefined"){ toast("Ce navigateur ne sait pas fabriquer de vidéo. Utilisez Chrome ou Edge à jour."); return; }
@@ -7993,7 +7431,7 @@ async function runReelLocal(story){
   const size = outs.reduce((t, o) => t + o.blob.size, 0);
   const sw = rSensLines();
   jobDone({url:REEL.url, onSave:rSaveAll, onBack:jobClose, saveLabel:n > 1 ? `Enregistrer les ${n} vidéos` : "Enregistrer la vidéo", files:outs.map(o => ({name:o.name})), where:n > 1 ? `${n} fichiers` : "Nom du fichier",
-    info:`${n > 1 ? `${n} vidéos de story` : rWhat(story)} : ${len(pl.total)}, ${RW} x ${RH}, ${enc0.label}${enc0.soft ? " sans la carte graphique" : ""}${pcm ? `, musique en ${aenc0.label}` : ", sans son"}, ${(size/1048576).toFixed(0)} Mo, calculé ${enDuree((performance.now() - t0)/1000)}.${sw.length ? ` Rappel : ${sw.join(" ; ")}.` : ""}${n > 1 ? " L'aperçu montre le premier morceau." : ""}${REEL.music && !aenc0 ? " Ce navigateur ne sait pas encoder le son : vidéo sans musique." : ""}${pcm && aenc0.mux === "opus" ? " Son en Opus : si Instagram refuse le fichier, passez par le mode PC." : ""}`});
+    info:`${n > 1 ? `${n} vidéos de story` : rWhat(story)} : ${len(pl.total)}, ${RW} x ${RH}, ${enc0.label}${enc0.soft ? " sans la carte graphique" : ""}${pcm ? `, musique en ${aenc0.label}` : pl.r.musique && !REEL.music ? `, sans son (musique « ${pl.r.musique.nom} » à choisir à nouveau sur cet appareil)` : ", sans son"}, ${(size/1048576).toFixed(0)} Mo, calculé ${enDuree((performance.now() - t0)/1000)}.${sw.length ? ` Rappel : ${sw.join(" ; ")}.` : ""}${n > 1 ? " L'aperçu montre le premier morceau." : ""}${REEL.music && !aenc0 ? " Ce navigateur ne sait pas encoder le son : vidéo sans musique." : ""}${pcm && aenc0.mux === "opus" ? " Son en Opus : si Instagram refuse le fichier, refaites le calcul avec Chrome ou Edge sous Windows ou macOS." : ""}`});
   if(S.dirHandle){ rSaveOuts().catch(e => { toast(`Enregistrement dans le dossier impossible : ${e.message}`); }); }
   toast(story ? "Story prête." : pl.r.fmt === "reel" ? "Réel prêt." : "Vidéo LinkedIn prête.");
 }
@@ -8148,12 +7586,12 @@ async function rSaveOuts(){
 function rGo(story){
   if(REEL.playing) rStop();
   const fm = reelData().fmt, what = story ? "La story" : fm === "reel" ? "Le réel" : "La vidéo LinkedIn", e2 = story || fm !== "reel" ? "e" : "";
-  BACKEND.busy(true);
-  BACKEND.reel(story).then(() => { BACKEND.busy(false); }, err => {
-    BACKEND.busy(false); CMP.running = false;
+  localBusy(true);
+  runReel(story).then(() => { localBusy(false); }, err => {
+    localBusy(false); CMP.running = false;
     const msg = errMsg(err);
     try { console.error(err); } catch(e){}
-    if($("cmp").open) jobError(`${what} n'a pas pu être fabriqué${e2} : ${msg}. Réessayez${BACKEND.pc ? "" : ", ou faites le calcul sur le PC de traitement"}. (Appli v${APP_VERSION})`, jobClose);
+    if($("cmp").open) jobError(`${what} n'a pas pu être fabriqué${e2} : ${msg}. Réessayez. (Appli v${APP_VERSION})`, jobClose);
     else toast(`${what} n'a pas pu être lancé${e2} : ${msg}.`);
   });
 }
@@ -8172,7 +7610,7 @@ async function rSaveAll(){
    formes ; on choisit un outil et on touche le sujet (fxAim) : l'élément s'y pose et le suit tout seul (skFollow). On le glisse
    pour le corriger (en pause : le suivi repart de là ; pendant la lecture : il suit le doigt), on tire son coin pour la
    taille. Les vitesses se posent à l'instant affiché. Tout est enregistré dans m.fx au fil de l'eau (fxSave). */
-const FX = {m:null, lens:null, t:0, cur:null, playing:false, stopAt:0, sel:null, drag:null, aim:null, raf:0, onClose:null, saveT:0, colOpen:false, colOff:false, colBusy:false};
+const FX = {m:null, lens:null, t:0, cur:null, playing:false, stopAt:0, sel:null, drag:null, aim:null, raf:0, onClose:null, colOpen:false, colOff:false, colBusy:false};
 const fv = document.createElement("video");fv.muted = true;fv.playsInline = true;fv.preload = "auto";fv.setAttribute("playsinline", "");
 const fcv = $("fxCv"), fctx = fcv.getContext("2d");
 function fxTrack(){ const i = trackIdx(FX.lens); return i >= 0 ? S.tracks[i] : null; }
@@ -8208,7 +7646,7 @@ function fxOpen(m, lens, onClose){
 }
 function fxClose(){ const d = $("fx"); if(d.open) d.close(); }
 $("fx").addEventListener("close", () => {
-  fxStop(); fv.pause(); clearTimeout(FX.saveT);
+  fxStop(); fv.pause();
   const cb = FX.onClose, had = !!FX.m;
   FX.onClose = null; fxAim(null); FX.m = null; FX.drag = null; $("fxPanel").innerHTML = "";
   if(had){ persist(); renderComp(); renderSummary(); }
@@ -8969,7 +8407,7 @@ function skRead(j, c, from, to, step, push){
   if(!vid){ vid = SK.vid = document.createElement("video"); vid.muted = true; vid.playsInline = true; vid.preload = "auto"; vid.setAttribute("playsinline", ""); }
   return new Promise((res, rej) => {
     const cbk = !!vid.requestVideoFrameCallback;
-    let over = false, on = false, last = -1, seen = performance.now(), rate = BACKEND.pc ? 4 : 2, slow = 0, h = 0, prev = -1;
+    let over = false, on = false, last = -1, seen = performance.now(), rate = 2, slow = 0, h = 0, prev = -1;
     function end(err){
       if(over) return; over = true; j.abort = null; clearInterval(tick); vid.pause();
       if(cbk) vid.cancelVideoFrameCallback(h); else cancelAnimationFrame(h);
@@ -9125,11 +8563,8 @@ function fxFit(o, b, d){
 }
 
 function renderVersion(){
-  const b = $("ver"), pc = !!SRV, sv = SRV && SRV.version;
-  b.textContent = `v${APP_VERSION}${pc ? " PC" : ""}`;
-  b.classList.toggle("pc", pc && sv === APP_VERSION);
-  b.classList.toggle("warn", pc && sv !== APP_VERSION);
-  b.title = pc ? `Appli v${APP_VERSION}, programme du PC v${sv || "inconnue"}. Les calculs se font sur le PC.` : `Appli v${APP_VERSION}, mode navigateur : les calculs se font dans cet appareil.`;
+  const b = $("ver"); b.textContent = `v${APP_VERSION}`;
+  b.title = `Appli v${APP_VERSION}. Les calculs se font dans cet appareil, rien n'est envoyé.`;
 }
 /* aide : bouton « Aide » et pastille de version de l'en-tête */
 function openHelp(){
@@ -9144,14 +8579,9 @@ $("help").addEventListener("click", e => { if(e.target === $("help")) $("help").
 $("help").addEventListener("keydown", e => { e.stopPropagation(); });     // pas de raccourci du lecteur sous l'aide (Espace active Fermer)
 renderVersion();
 renderResume();
-srvInit().then(() => {
-  renderVersion();
-  if(SRV && SRV.version !== APP_VERSION) toast(`Versions différentes : appli v${APP_VERSION}, programme du PC v${SRV.version || "ancienne"}. Remplacez les deux fichiers sur le PC.`);
-});
-
 renderQuick();
 /* crochets pour les tests : storyCuts sur un plan simulé (durées des segments et du carton de fin), lissage des points
-   de suivi (miroir de key_expr), cadre d'un format (miroir de crop_box), liste des plans, reprise d'une fiche,
+   de suivi, cadre d'un format, liste des plans, reprise d'une fiche,
    état des marqueurs et de l'éditeur de retouches */
 window.ESAM_TEST = {storyCuts:(durs, fin) => {
   let pos = 0; const segs = durs.map(d => { const sg = {out0:pos, dur:d}; pos += d; return sg; });
@@ -9171,11 +8601,10 @@ window.ESAM_TEST = {storyCuts:(durs, fin) => {
   plans:com => buildPlans(!!com), fiche:txt => { const d = parseFiche(txt); return d ? d.markers.length : -1; },
   etat:() => ({base:S.base, markers:JSON.parse(JSON.stringify(S.markers)), fx:{ouvert:!!FX.m, t:FX.t, lecture:FX.playing, suivi:skBusy(), choix:FX.sel}})};
 /* échelle de la timeline : conversion temps <-> position, coupures, bascule */
-window.ESAM_TEST.presence = () => presence();
 window.ESAM_TEST.nbMarq = last => last ? S.markers[S.markers.length - 1].id : S.markers.length;
 window.ESAM_TEST.tl = {x:t => tlX(t), t:x => tlT(x), dur:() => S.dur, compact:() => TLC, setCompact:on => setCompact(on),
   segs:() => tlLayout().segs.map(g => Object.assign({}, g)), clips:() => S.tracks.map(tr => tr.clips.filter(c => c.ok).map(c => [c.s, c.e]))};
-/* découpe des rushs bruts : nom, télémétrie et fichier découpé (octets en base64, pour comparer avec server.py), état de l'écran */
+/* découpe des rushs bruts : nom, télémétrie et fichier découpé (octets en base64), état de l'écran */
 window.ESAM_TEST.cut = {name:(n, d) => cutName(n, d), srt:(t, a, b) => srtCut(t, a, b),
   mp4:async (b64, a, b, meta) => {
     const raw = atob(b64), src = new Uint8Array(raw.length); for(let i=0;i<raw.length;i++) src[i] = raw.charCodeAt(i);
@@ -9186,6 +8615,11 @@ window.ESAM_TEST.cut = {name:(n, d) => cutName(n, d), srt:(t, a, b) => srtCut(t,
   },
   etat:() => ({fenetre:cutWindow(), dossier:cutFolder(cutWindow()), total:CUT.plan ? cutTotal(cutSel()) : null,
     fichiers:cutSel().map(x => ({nom:x.f.c.name, sortie:x.r.out, debut:x.r.debut, fin:x.r.fin, taille:x.r.size, srt:x.r.srt ? {sortie:x.r.srt.out, taille:x.r.srt.size} : null}))})};
+/* index en tête, titre et chapitres d'une vidéo produite (octets en base64) */
+window.ESAM_TEST.fin = async (b64, titre, chaps) => {
+  const f = new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], "essai.mp4"), out = new Uint8Array(await (await mp4Fin(f, titre, chaps.map(c => ({t:c[0], nom:c[1]})))).arrayBuffer());
+  let str = ""; for(let i=0;i<out.length;i+=32768) str += String.fromCharCode.apply(null, out.subarray(i, i + 32768)); return btoa(str);
+};
 /* étape Réseaux : base de temps, séquence choisie, geste en cours et éléments du montage */
 window.ESAM_TEST.reel = () => ({mode:REEL.mode, sel:REEL.sel, t:REEL.t, o:REEL.o, lecture:REEL.playing, geste:!!REEL.drag, outil:rToolOn(), vise:REEL.aim && REEL.aim.kind, choix:REEL.lsel, vue:REEL.view && {k:REEL.view.k, ox:REEL.view.ox, oy:REEL.view.oy, sw:REEL.view.sw, sh:REEL.view.sh, w:rcv.width, h:rcv.height}, elems:JSON.parse(JSON.stringify(reelData().elems)), items:JSON.parse(JSON.stringify(reelData().items))});
 if(window.claude && typeof window.claude.use === "function"){

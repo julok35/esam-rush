@@ -1,40 +1,27 @@
-"""Test de bout en bout de l'étape Réseaux en mode PC : séquences, montage (cadrage sur l'image du rendu), musique, réel et story.
+"""Test de bout en bout de l'étape Réseaux : séquences, montage (cadrage sur l'image du rendu), musique, réel et story.
 
-Usage : python tests/test_reel.py [--garder]
+Usage : python tests/test_reel.py
 Prérequis : ffmpeg, playwright (pip install playwright ; playwright install chromium).
-Fabrique de faux rushs, lance server.py (port 8798, config temporaire), pose trois marqueurs,
+Fabrique de faux rushs, ouvre leur dossier dans l'appli, pose trois marqueurs,
 choisit les séquences (outil Séquences), monte un réel de plus de 60 s (une seule image au format, qui sert aussi à cadrer
 et à poser) avec cadrage suivi pendant la lecture du réel, flou et cercle visés sur l'image, ralenti, accéléré, textes et musique, le fait calculer
-par le PC puis en story, puis en vidéo LinkedIn 4:5 (un passage pris sur la vidéo de téléphone en portrait, cadre zoomé
-et remonté, puis dupliqué), et vérifie les fichiers produits (1080 x 1920 ou 1080 x 1350, durée, piste son).
+puis en story, puis en vidéo LinkedIn 4:5 (un passage pris sur la vidéo de téléphone en portrait, cadre zoomé
+et remonté, puis dupliqué), et vérifie les fichiers produits (1080 x 1920 ou 1080 x 1350, durée, piste son, titre, index en tête).
 Les captures d'écran sont écrites dans le dossier temporaire affiché.
 """
-import asyncio, json, os, subprocess, sys, tempfile, time, urllib.request
+import asyncio, subprocess, tempfile
 from pathlib import Path
+from outils import boites, contenu, garde, lisible, marquer, ouvrir, page, remplir, rushs, servir, sonde, sortir
 
-ICI = Path(__file__).resolve().parent; RACINE = ICI.parent; PORT = 8798
+def fiche_video(p):
+    s = sonde(p); v = next(x for x in s["streams"] if x["codec_type"] == "video")
+    return {"w": v["width"], "h": v["height"], "dur": float(s["format"]["duration"]), "audio": any(x["codec_type"] == "audio" for x in s["streams"]), "titre": s["format"]["tags"].get("title")}
 
-def api(path, body=None):
-    req = urllib.request.Request(f"http://127.0.0.1:{PORT}/{path}", data=json.dumps(body).encode() if body is not None else None,
-                                 headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=10) as r: return json.load(r)
-
-def ffprobe(p):
-    out = subprocess.run(["ffprobe", "-v", "error", "-print_format", "json", "-show_format", "-show_streams", str(p)], capture_output=True, text=True)
-    d = json.loads(out.stdout)
-    v = next(s for s in d["streams"] if s["codec_type"] == "video")
-    a = [s for s in d["streams"] if s["codec_type"] == "audio"]
-    return {"w": v["width"], "h": v["height"], "dur": float(d["format"]["duration"]), "audio": bool(a)}
-
-async def navigateur(tmp, iv):
+async def montage(tmp, d, url):
     from playwright.async_api import async_playwright
     async with async_playwright() as p:
-        b = await p.chromium.launch()
-        pg = await b.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=2)
-        erreurs = []; pg.on("pageerror", lambda e: erreurs.append(str(e)))
-        await pg.goto(f"http://127.0.0.1:{PORT}/"); await pg.wait_for_selector("[data-open]", timeout=15000)
-        await pg.click("[data-open]"); await pg.wait_for_selector("#view:not([hidden])")
-        await pg.wait_for_timeout(800)
+        b = await p.chromium.launch(); ctx = await b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2); erreurs = []
+        pg = await page(ctx, url, erreurs); await remplir(pg, url, tmp, d); await ouvrir(pg)
         async def at(t):
             await pg.evaluate(f"document.querySelector('#v').currentTime={t}"); await pg.wait_for_timeout(350)
         async def outil(cle):
@@ -49,9 +36,7 @@ async def navigateur(tmp, iv):
             await pg.wait_for_timeout(400)
         async def image(fx, fy):
             r = await pg.locator("#rCv").bounding_box(); return r["x"] + r["width"] * fx, r["y"] + r["height"] * fy
-        for a, z in ((3, 80), (40, 55)):
-            await at(a); await pg.click("#mkS"); await at(z); await pg.click("#mkE")
-            if await pg.is_visible("#sheet"): await pg.click("#shSave")
+        for a, z in ((3, 80), (40, 55)): await marquer(pg, a, z)
         await at(70); await pg.click("#mkP")
         if await pg.is_visible("#sheet"): await pg.click("#shSave")
         await pg.click("#tabReel"); await pg.wait_for_timeout(500)
@@ -115,7 +100,7 @@ async def navigateur(tmp, iv):
         await pg.screenshot(path=str(tmp / "r1c_photo.png"))
         await outil("hab"); await pg.fill("#rTitre", "Perdu depuis trois jours, retrouvé par le drone")
         await pg.set_input_files("#rMusIn", str(tmp / "musique.mp3"))
-        await pg.wait_for_function("document.getElementById('rMusInfo').textContent.indexOf('envoyée') >= 0", timeout=10000)
+        await pg.wait_for_function("document.getElementById('rMusInfo').textContent.indexOf('musique.mp3') >= 0", timeout=10000)
         await pg.fill("#rMusOff", "2")
         await pg.click('#rTitreDur .chip >> nth=2')
         await pg.click('#rLogo .chip >> nth=0')
@@ -155,7 +140,7 @@ async def navigateur(tmp, iv):
         await pg.click("#rStrip [data-rstrip] >> nth=0"); await pg.wait_for_timeout(800)
         await pg.screenshot(path=str(tmp / "r2_apercu.png"), full_page=False)
         await pg.screenshot(path=str(tmp / "r3_page.png"), full_page=True)
-        etat = api("api/etat?d=" + urllib.parse.quote(iv))
+        etat = await garde(pg)
         reel = etat["meta"]["reel"]
         fx = [m.get("fx") or {} for m in etat["markers"]]
         print("titre :", reel["titreBox"], reel["titreDur"], "logo :", reel["logo"], "flous des photos :", [len(x.get("flous") or []) for x in reel["items"]])
@@ -178,7 +163,8 @@ async def navigateur(tmp, iv):
         for story in (False, True):
             await pg.click("#rGoStory" if story else "#rGoReel")
             await pg.wait_for_selector("#cmpDone:not([hidden])", timeout=600000)
-            print("résultat :", await pg.inner_text("#cmpInfo"))
+            info = await pg.inner_text("#cmpInfo"); print("résultat :", info); assert "sans la carte graphique" in info and "[" not in info, info
+            await pg.wait_for_timeout(1000)
             await pg.click("#cmpClose2")
         # vidéo LinkedIn : même montage au format 4:5, pas de story ; puis aperçu en carré
         await outil("hab"); await pg.click("#rTools [data-rtool='hab']")          # outils fermés : format et « Créer » reviennent
@@ -197,7 +183,7 @@ async def navigateur(tmp, iv):
         await pg.mouse.move(cx, cy); await pg.mouse.down(); await pg.mouse.move(cx, cy + 120, steps=6); await pg.mouse.up(); await pg.wait_for_timeout(600)
         await pg.screenshot(path=str(tmp / "r5b_telephone_45.png"))
         await outil("seq"); await pg.click("#rList [data-rdup]"); await pg.wait_for_timeout(800)
-        reel = api("api/etat?d=" + urllib.parse.quote(iv))["meta"]["reel"]
+        reel = (await garde(pg))["meta"]["reel"]
         its = [x for x in reel["items"] if (x.get("cam") or "").startswith("@")]
         print("téléphone en 4:5 :", [(x["id"], x["mk"], x["keys"]) for x in its])
         assert len(its) == 2 and its[0]["mk"] == its[1]["mk"] and its[0]["id"] != its[1]["id"]
@@ -211,54 +197,29 @@ async def navigateur(tmp, iv):
         await pg.screenshot(path=str(tmp / "r5_linkedin.png"))
         await pg.click("#rGoReel")
         await pg.wait_for_selector("#cmpDone:not([hidden])", timeout=600000)
-        print("résultat LinkedIn :", await pg.inner_text("#cmpInfo"))
+        print("résultat LinkedIn :", await pg.inner_text("#cmpInfo")); await pg.wait_for_timeout(1000)
         await pg.click("#cmpClose2")
         await pg.click("#rFmt .chip >> nth=2"); await pg.wait_for_timeout(800)
         await pg.screenshot(path=str(tmp / "r6_carre.png"))
-        etat = api("api/etat?d=" + urllib.parse.quote(iv))
+        etat = await garde(pg)
         assert etat["meta"]["reel"]["fmt"] == "carre"
-        pc = await b.new_page(viewport={"width": 1400, "height": 900})
-        await pc.goto(f"http://127.0.0.1:{PORT}/"); await pc.wait_for_selector("[data-open]"); await pc.click("[data-open]")
-        await pc.wait_for_selector("#view:not([hidden])"); await pc.click("#tabReel"); await pc.wait_for_timeout(1200)
-        await pc.screenshot(path=str(tmp / "r4_pc.png"))
+        await pg.wait_for_timeout(2500)
+        gr = await page(ctx, url, erreurs, taille=(1400, 900)); await ouvrir(gr); await gr.click("#tabReel"); await gr.wait_for_timeout(1200)
+        await gr.screenshot(path=str(tmp / "r4_grand_ecran.png"))
+        outs = await sortir(pg, url, tmp, sorted(n for n in await contenu(pg) if n.startswith("ESAM_") and n.endswith(".mp4")))
         assert not erreurs, erreurs
-        await b.close()
+        await b.close(); return outs
 
 def main():
-    import urllib.parse
-    globals()["urllib"] = urllib
-    tmp = Path(tempfile.mkdtemp(prefix="esam_reel_test_"))
-    subprocess.run([sys.executable, str(ICI / "fabriquer_rushs.py"), str(tmp / "rushs"), "--vp9"], check=True, stdout=subprocess.DEVNULL)
+    tmp = Path(tempfile.mkdtemp(prefix="esam_reel_test_")); d = rushs(tmp)
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=440:duration=150", "-ac", "2", str(tmp / "musique.mp3")], check=True)
-    cfg = json.loads((RACINE / "config.exemple.json").read_text(encoding="utf-8"))
-    cfg.update({"dossier_rushs": str(tmp / "rushs"), "port": PORT, "mode_inactivite": "aucun", "_test_vp9": True, "dossier_travail": str(tmp / "travail")})
-    (tmp / "config.json").write_text(json.dumps(cfg), encoding="utf-8")
-    srv = subprocess.Popen([sys.executable, str(RACINE / "server.py")], env=dict(os.environ, ESAM_CONFIG=str(tmp / "config.json")))
-    try:
-        for _ in range(40):
-            try: api("api/status"); break
-            except Exception: time.sleep(0.25)
-        iv = api("api/interventions")["interventions"][0]["nom"]
-        api("api/proxies", {"d": iv})
-        while True:
-            x = api("api/interventions")["interventions"][0]
-            if x["proxies"] == x["videos"]: break
-            time.sleep(0.5)
-        asyncio.run(navigateur(tmp, iv))
-        d = tmp / "rushs" / iv
-        outs = sorted(p.name for p in d.glob("ESAM_*.mp4"))
-        print("fichiers :", outs)
-        for n in outs:
-            print(" ", n, ffprobe(d / n))
-        assert any(n.startswith("ESAM_Reel_") for n in outs)
-        assert sum(1 for n in outs if n.startswith("ESAM_Story_")) >= 2
-        assert any(n.startswith("ESAM_LinkedIn_") for n in outs)
-        for n in outs:
-            i = ffprobe(d / n); assert (i["w"], i["h"]) == ((1080, 1350) if n.startswith("ESAM_LinkedIn_") else (1080, 1920)) and i["audio"], (n, i)
-            if n.startswith("ESAM_Story_"): assert i["dur"] <= 61, (n, i)
-        print("OK, captures dans", tmp)
-    finally:
-        srv.terminate()
+    url, srv = servir(tmp); outs = asyncio.run(montage(tmp, d, url)); srv.shutdown()
+    genres = [f.name.split("_")[1] for f in outs]; assert genres.count("Reel") == 1 and genres.count("Story") >= 2 and genres.count("LinkedIn") == 1, genres
+    for f in outs:
+        i = fiche_video(f); print(" ", f.name, i); lisible(f); bo = boites(f)
+        assert (i["w"], i["h"]) == ((1080, 1350) if "_LinkedIn_" in f.name else (1080, 1920)) and i["audio"] and i["titre"].startswith("ESAM") and bo.index("moov") < bo.index("mdat"), (f.name, i, bo)
+        if "_Story_" in f.name: assert i["dur"] <= 61, (f.name, i)
+    print("OK, captures dans", tmp)
 
 if __name__ == "__main__":
     main()
