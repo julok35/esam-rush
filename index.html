@@ -1693,6 +1693,12 @@ function cfgOf(md){
   if(decHw[md.codec]) c.hardwareAcceleration = decHw[md.codec];
   return c;
 }
+/* même réglage sans la carte graphique, quand le navigateur sait décoder ce format par le processeur (pas le H.265, en général) */
+async function cfgSoft(md){
+  const c = Object.assign(cfgOf(md), {hardwareAcceleration:"prefer-software"});
+  try { if((await VideoDecoder.isConfigSupported(c)).supported) return c; } catch(e){}
+  return cfgOf(md);
+}
 const decOk = {};
 async function canDecode(md){
   if(typeof VideoDecoder === "undefined") return false;
@@ -4390,7 +4396,8 @@ function outDims(items){
   return {W: W + (W % 2), H: H};
 }
 /* soft : encodeur logiciel (H.264) s'il existe. Des petits blocs noirs, absents du rush, sont apparus sur une vidéo publiée,
-   calculée dans le navigateur d'un PC : les vidéos Réseaux évitent donc la carte graphique, de l'image finale à l'encodage. */
+   calculée dans le navigateur d'un PC : les vidéos Réseaux évitent donc la carte graphique du début à la fin (décodage du rush
+   par cfgSoft, images en mémoire par softCtx, encodage). La vidéo compilée le fait sur demande (CMP.soft) : en 4K, c'est lent. */
 async function pickEncoder(W, H, br, hevcSrc, soft){
   const big = W*H > 2228224,
         cands = (hevcSrc ? [
@@ -4409,6 +4416,8 @@ async function pickEncoder(W, H, br, hevcSrc, soft){
   }
   return null;
 }
+/* contexte d'un canevas de rendu ; soft : gardé en mémoire, pas sur la carte graphique */
+function softCtx(cv, soft){ return cv.getContext("2d", soft ? {willReadFrequently:true} : undefined); }
 async function makeTarget(){
   try {
     const root = await navigator.storage.getDirectory();
@@ -7797,7 +7806,7 @@ async function runReelLocal(story){
     for(let ci=0; ci<n && !CMP.cancel; ci++){
       let blob;
       try { blob = await rRender(pl, cuts[ci], cuts[ci+1], enc0, aenc0, pcm, pcv, ci, n); }
-      catch(e){                          // encodeur logiciel annoncé mais en échec : reprendre le morceau avec celui du navigateur
+      catch(e){                          // calcul sans carte graphique en échec : reprendre le morceau avec les réglages du navigateur
         const alt = enc0.soft ? await pickEncoder(RW, RH, 10000000, false) : null; if(!alt) throw e;
         enc0 = alt; blob = await rRender(pl, cuts[ci], cuts[ci+1], enc0, aenc0, pcm, pcv, ci, n);
       }
@@ -7817,8 +7826,8 @@ async function runReelLocal(story){
 }
 async function rRender(pl, A, B, enc0, aenc0, pcm, pcv, ci, n){
   const W = RW, H = RH;
-  const ocv = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(W, H) : rCanvas(W, H), octx = ocv.getContext("2d", {willReadFrequently:true});      // en mémoire, pas sur la carte graphique
-  const bcv = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(W, H) : rCanvas(W, H), bctx = bcv.getContext("2d");
+  const ocv = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(W, H) : rCanvas(W, H), octx = softCtx(ocv, enc0.soft);
+  const bcv = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(W, H) : rCanvas(W, H), bctx = softCtx(bcv, enc0.soft);
   const pctx = pcv.getContext("2d");
   const tgt = blobTarget();
   const muxer = new Mp4Muxer.Muxer({target:tgt.target, video:{codec:enc0.mux, width:W, height:H},
@@ -7900,7 +7909,7 @@ async function rRender(pl, A, B, enc0, aenc0, pcm, pcv, ci, n){
         }, async until => {
           while(nextOut < until - 1e-6 && nextOut < Math.min(B, sEnd) - 1e-6 && !CMP.cancel){ await emit(sg, lbl); }
           if(encErr) throw encErr;
-        });
+        }, enc0.soft);
       }
       while(nextOut < Math.min(B, sEnd) - 1e-6 && !CMP.cancel){ await emit(sg, lbl); }
     }
@@ -7921,8 +7930,9 @@ async function rRender(pl, A, B, enc0, aenc0, pcm, pcv, ci, n){
     throw e;
   }
 }
-/* décode les images d'un rush entre from et to (secondes locales) ; onFrame dessine et rend l'instant de fin, onReady émet */
-async function rDecode(c, from, to, onFrame, onReady){
+/* décode les images d'un rush entre from et to (secondes locales) ; onFrame dessine et rend l'instant de fin, onReady émet ;
+   soft : sans la carte graphique */
+async function rDecode(c, from, to, onFrame, onReady, soft){
   const md = c.media;
   const ts = md.timescale;
   const sm = md.samples;
@@ -7932,8 +7942,9 @@ async function rDecode(c, from, to, onFrame, onReady){
   let err = null;
   let pending = [];
   for(let i=0;i<sm.length;i++){ if(sm[i].cts/ts*1e6 > fromU) break; if(sm[i].key) i0 = i; }
+  const dcfg = soft ? await cfgSoft(md) : cfgOf(md);
   const dec = new VideoDecoder({output:function(f){ if(f.timestamp < fromU - 2000 || f.timestamp >= toU){ f.close(); return; } pending.push(f); }, error:function(e){ err = e; }});
-  dec.configure(cfgOf(md));
+  dec.configure(dcfg);
   async function drain(){
     while(pending.length){ const f = pending.shift(), until = onFrame(f); if(until != null) await onReady(until); }
   }
