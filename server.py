@@ -13,7 +13,7 @@ from datetime import datetime, timedelta
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 
-VERSION = "0.28"
+VERSION = "0.29"
 HERE = Path(__file__).resolve().parent
 CFG_PATH = Path(os.environ.get("ESAM_CONFIG") or HERE / "config.json")  # ESAM_CONFIG : tests
 if not CFG_PATH.exists() and (HERE / "config.exemple.json").exists():
@@ -27,10 +27,9 @@ IDLE_MODE = CFG.get("mode_inactivite", "veille")      # veille | arret | aucun
 PROXY_H = int(CFG.get("proxy_hauteur", 540))
 THUMB_EVERY = float(CFG.get("vignette_toutes_secondes", 3))
 FINAL_CODEC = CFG.get("codec_video_finale", "h264")    # h264 | h265
-# Des petits blocs noirs, alignés sur la grille de compression, ont été vus sur une vidéo publiée (absents du rush) : les vidéos
-# courtes, destinées à la publication, passent donc par le processeur. La vidéo compilée, longue, garde la carte par défaut.
+# Carte NVIDIA, si elle répond, pour la vidéo compilée et pour les vidéos Réseaux ; False : processeur, plus lent
 GPU_COMPIL = CFG.get("carte_graphique_compilation", True) is not False
-GPU_REEL = CFG.get("carte_graphique_reseaux", False) is True
+GPU_REEL = CFG.get("carte_graphique_reseaux", True) is not False
 WORK_ROOT = Path(CFG.get("dossier_travail") or tempfile.gettempdir())
 JOBS_FILE = HERE / "travaux.json"
 VIDEO_EXT = {".mp4", ".mov", ".m4v"}

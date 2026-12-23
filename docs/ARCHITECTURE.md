@@ -25,7 +25,7 @@ Mode navigateur (GitHub Pages ou fichier ouvert directement)
 Mode PC (PC Windows qui synchronise le Drive ESAM)
   téléphone ──Tailscale (HTTPS)──► server.py (127.0.0.1:8765) ──► Drive : rushs, proxies, fiche, vidéos
                                       │
-                                      └─ ffmpeg : proxies 540p, planches, vidéo (NVENC si disponible), réel (processeur)
+                                      └─ ffmpeg : proxies 540p, planches, vidéo, réel (NVENC si disponible)
 ```
 
 Le même `index.html` sert les deux modes. Ce qui diffère est isolé dans un objet `BACKEND` (section 4).
@@ -203,7 +203,7 @@ Reprendre une fiche remplace les marqueurs (pas de fusion) ; l'opération est an
 | `capture(tr, t)` | `captureLocal` : WebCodecs, puis téléchargement | `captureRemote` : `POST api/photo` (clip du PC), sinon `captureLocal` |
 | `compile()` | `runCompile` : WebCodecs + mp4-muxer ; retouches dessinées par `fxApply`, un fichier ou un par passage | `runRemote` : cartons rendus en PNG, retouches décrites par `fxPayload`, `POST api/video`, `pollJob` |
 | `outSize(items)` | `outDims` : taille des rushs (recadrée en 9:16 en vertical) | 1920 x 1080 ou 1080 x 1920 : taille des cartons envoyés au PC (aussi celle des miniatures de carton) |
-| `reel(story)` | `runReelLocal` : `rRender` par morceaux de story | `runReelRemote` : calques PNG, `POST api/reel`, `pollJob` |
+| `reel(story)` | `runReelLocal` : `rRender` par morceaux de story ; encodeur logiciel et image finale en mémoire (`pickEncoder(..., soft)`), pour éviter des blocs noirs venus de la carte graphique | `runReelRemote` : calques PNG, `POST api/reel`, `pollJob` |
 | `cutPlan(sel, w, meta)` | `cutPlanLocal` : `mp4Head` puis `mp4Cut` sur chaque fichier choisi, `srtCut` sur sa télémétrie ; rien n'est écrit | `cutPlanRemote` : `POST api/decoupe` avec `essai: true` (tailles et place libre du disque) |
 | `cut(plan, w)` | `cutRunLocal` : écrit par tranches de 16 Mo dans le sous-dossier du dossier ouvert (`cutWrite`), sinon propose les fichiers au téléchargement (`cutSaveAll`) | `cutRunRemote` : `POST api/decoupe`, `pollJob` |
 | `cutWhere()` | phrase de la note : sous-dossier du dossier ouvert, ou téléchargement | sous-dossier du dossier de l'intervention |

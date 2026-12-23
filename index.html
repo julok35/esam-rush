@@ -1353,7 +1353,7 @@ dialog.sheet{border:var(--dlgedge);box-shadow:var(--dlgshadow)}
 <script>
 (function(){
 "use strict";
-const APP_VERSION = "0.28";
+const APP_VERSION = "0.29";
 const LENS = {W:"Grand angle", Z:"Zoom", T:"Thermique", V:"Visible", S:"Écran", N:"Nuit"};
 const ORDER = ["S","W","Z","T","V","N"];        // ordre d'affichage des pistes : l'écran de la radiocommande en premier
 const CAM_PRIO = ["W","Z","T","V","N","S"];     // caméra prise par défaut quand le choix du passage n'a pas d'image (compilation, réel, photo)
@@ -4389,7 +4389,9 @@ function outDims(items){
   if(CMP.fmt === "v"){ W = Math.round(H*9/16); W += W % 2; return {W:W, H:H}; }
   return {W: W + (W % 2), H: H};
 }
-async function pickEncoder(W, H, br, hevcSrc){
+/* soft : encodeur logiciel (H.264) s'il existe. Des petits blocs noirs, absents du rush, sont apparus sur une vidéo publiée,
+   calculée dans le navigateur d'un PC : les vidéos Réseaux évitent donc la carte graphique, de l'image finale à l'encodage. */
+async function pickEncoder(W, H, br, hevcSrc, soft){
   const big = W*H > 2228224,
         cands = (hevcSrc ? [
           {codec: big ? "hvc1.1.6.L153.B0" : "hvc1.1.6.L123.B0", mux:"hevc", label:"H.265", x:{hevc:{format:"hevc"}}},
@@ -4400,9 +4402,10 @@ async function pickEncoder(W, H, br, hevcSrc){
           {codec:"vp09.00.51.08", mux:"vp9", label:"VP9"},
           {codec:"vp09.00.41.08", mux:"vp9", label:"VP9"}
         ]);
-  for(let i=0;i<cands.length;i++){
-    const cfg = Object.assign({codec:cands[i].codec, width:W, height:H, bitrate:br, framerate:30, latencyMode:"quality"}, cands[i].x || {});
-    try { const r = await VideoEncoder.isConfigSupported(cfg); if(r.supported) return {cfg:cfg, mux:cands[i].mux, label:cands[i].label}; } catch(e){}
+  const tries = (soft ? cands.filter(c => c.mux === "avc").map(c => Object.assign({}, c, {soft:true})) : []).concat(cands);
+  for(let i=0;i<tries.length;i++){
+    const cfg = Object.assign({codec:tries[i].codec, width:W, height:H, bitrate:br, framerate:30, latencyMode:"quality"}, tries[i].x || {}, tries[i].soft ? {hardwareAcceleration:"prefer-software"} : {});
+    try { const r = await VideoEncoder.isConfigSupported(cfg); if(r.supported) return {cfg:cfg, mux:tries[i].mux, label:tries[i].label, soft:!!tries[i].soft}; } catch(e){}
   }
   return null;
 }
@@ -7778,7 +7781,7 @@ async function runReelLocal(story){
   if(!pl.segs.length){ toast("Aucun passage décodable dans ce navigateur."); return; }
   if(typeof VideoEncoder === "undefined" || typeof Mp4Muxer === "undefined"){ toast("Ce navigateur ne sait pas fabriquer de vidéo. Utilisez Chrome ou Edge à jour."); return; }
   for(let pi=0; pi<pl.segs.length; pi++){ if(pl.segs[pi].photo) await phImage(pl.segs[pi].photo); }
-  const enc0 = await pickEncoder(RW, RH, 10000000, false);
+  let enc0 = await pickEncoder(RW, RH, 10000000, false, true);
   if(!enc0) throw new Error(`aucun encodeur vidéo disponible pour ${RW} x ${RH}`);
   await rFonts();
   const cuts = story ? storyCuts(pl) : [0, pl.total], n = cuts.length - 1;
@@ -7792,7 +7795,12 @@ async function runReelLocal(story){
   const outs = [], t0 = performance.now();
   try {
     for(let ci=0; ci<n && !CMP.cancel; ci++){
-      const blob = await rRender(pl, cuts[ci], cuts[ci+1], enc0, aenc0, pcm, pcv, ci, n);
+      let blob;
+      try { blob = await rRender(pl, cuts[ci], cuts[ci+1], enc0, aenc0, pcm, pcv, ci, n); }
+      catch(e){                          // encodeur logiciel annoncé mais en échec : reprendre le morceau avec celui du navigateur
+        const alt = enc0.soft ? await pickEncoder(RW, RH, 10000000, false) : null; if(!alt) throw e;
+        enc0 = alt; blob = await rRender(pl, cuts[ci], cuts[ci+1], enc0, aenc0, pcm, pcv, ci, n);
+      }
       if(blob) outs.push({name:`${rBaseName(story)+(story && n > 1 ? `_${ci+1}sur${n}` : "")}.mp4`, blob:blob, dur:cuts[ci+1] - cuts[ci]});
     }
   } finally { CMP.running = false; }
@@ -7809,7 +7817,7 @@ async function runReelLocal(story){
 }
 async function rRender(pl, A, B, enc0, aenc0, pcm, pcv, ci, n){
   const W = RW, H = RH;
-  const ocv = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(W, H) : rCanvas(W, H), octx = ocv.getContext("2d");
+  const ocv = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(W, H) : rCanvas(W, H), octx = ocv.getContext("2d", {willReadFrequently:true});      // en mémoire, pas sur la carte graphique
   const bcv = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(W, H) : rCanvas(W, H), bctx = bcv.getContext("2d");
   const pctx = pcv.getContext("2d");
   const tgt = blobTarget();
