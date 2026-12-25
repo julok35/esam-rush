@@ -3,6 +3,7 @@
 Usage : python tests/test_images_abimees.py      (une minute)
 Prérequis : ffmpeg, playwright (pip install playwright ; playwright install chromium).
 Un rush H.264 de 20 s est abîmé à différents endroits, puis le passage de 5 à 9 s est sorti en extrait brut :
+- adresses fausses dans l'index (l'image est intacte, cas des rushs du M30T) : l'extrait est complet, rien n'est signalé ;
 - image abîmée après la fin du passage : l'extrait est complet, rien n'est signalé ;
 - image abîmée dans le passage : le calcul aboutit et le résultat dit ce qui a été sauté ;
 - décodeur du navigateur en panne : les images viennent du lecteur vidéo, à la bonne place et dans le bon sens (téléphone en portrait) ;
@@ -58,16 +59,17 @@ async def tests(tmp):
     from playwright.async_api import async_playwright
     ok = source(tmp); v = {}
     for cas, im in (("apres", 285), ("milieu", 200), ("cle", 180)): v[cas] = tmp / f"{cas}.mp4"; abimer(ok, v[cas], im)
+    v["adresses"] = tmp / "adresses.mp4"; outils.fausses_adresses(ok, v["adresses"], {200, 230, 231})
     tel = tmp / "tel.mp4"; subprocess.run(["ffmpeg", "-v", "error", "-y", "-display_rotation", "90", "-i", str(ok), "-c", "copy", str(tel)], check=True)
     url, srv = outils.servir(tmp)
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        r = dict(zip(("intact", "apres", "milieu", "cle", "secours", "portrait", "rien"), await asyncio.gather(
-            extrait(b, url, tmp, "intact", ok), extrait(b, url, tmp, "d_apres", v["apres"]), extrait(b, url, tmp, "d_milieu", v["milieu"]), extrait(b, url, tmp, "d_cle", v["cle"]),
+        r = dict(zip(("intact", "adresses", "apres", "milieu", "cle", "secours", "portrait", "rien"), await asyncio.gather(
+            extrait(b, url, tmp, "intact", ok), extrait(b, url, tmp, "d_adresses", v["adresses"]), extrait(b, url, tmp, "d_apres", v["apres"]), extrait(b, url, tmp, "d_milieu", v["milieu"]), extrait(b, url, tmp, "d_cle", v["cle"]),
             extrait(b, url, tmp, "secours", ok, panne=True), extrait(b, url, tmp, "portrait", tel, panne=True), extrait(b, url, tmp, "rien", ok, panne=True, muet=True))))
         await b.close()
     srv.shutdown()
-    for cas in ("intact", "apres", "secours", "portrait"):
+    for cas in ("intact", "adresses", "apres", "secours", "portrait"):
         info, out = r[cas]; assert out and "abîmées" not in info, (cas, info)
         assert abs(outils.duree(out) - 4) < 0.05, (cas, outils.duree(out))
         q = ressemble(tel if cas == "portrait" else ok, out); print(f"{cas} : PSNR minimal {q} dB"); assert q > 25, (cas, q)

@@ -7,7 +7,7 @@ Prérequis : ffmpeg, playwright (pip install playwright ; playwright install chr
 import base64, json, subprocess, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from outils import RACINE, boites, sonde
+from outils import RACINE, boites, fausses_adresses, sonde
 
 TMP = Path(tempfile.mkdtemp(prefix="esam_unit_"))
 
@@ -122,6 +122,15 @@ def test_decoupe(pg):
     try: couper(base64.b64encode(frag.read_bytes()).decode(), 1, 2, True)
     except Exception as e: assert "fragment" in str(e), e
     else: raise AssertionError("MP4 fragmenté accepté")
+
+def test_decoupe_adresses_fausses(pg):
+    """Images déclarées à l'octet 0 (index abîmé de rushs DJI) : la découpe rend les vraies images, avec un index juste."""
+    ok, src, out = TMP / "muet.mp4", TMP / "adresses.mp4", TMP / "coupe_adresses.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(rush_essai()), "-an", "-bf", "0", "-g", "60", "-c:v", "libx264", str(ok)], check=True)
+    fausses_adresses(ok, src, {200, 230, 231, 240})
+    c = pg.evaluate("([x, a, b, m]) => ESAM_TEST.cut.mp4(x, a, b, m)", [base64.b64encode(src.read_bytes()).decode(), 6, 10, True]); out.write_bytes(base64.b64decode(c["b64"]))
+    h = lambda f: [x["data_hash"] for x in sonde(f, "-show_entries", "packet=data_hash", "-show_data_hash", "md5")["packets"]]
+    assert h(src) != h(ok) and h(out) == h(ok)[180:300], "paquets différents de la source"
 
 def test_decoupe_noms_et_telemetrie(pg):
     for nom, deb, attendu in (("DJI_20260912143005_0001_W.MP4", 20.4, "DJI_20260912143025_0001_W.MP4"), ("DJI_20260912235950_0012_T.MP4", 15, "DJI_20260913000005_0012_T.MP4"),

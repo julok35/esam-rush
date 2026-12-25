@@ -96,6 +96,23 @@ def lisible(p):
     err = subprocess.run(["ffmpeg", "-v", "error", "-i", str(p), "-map", "0:v", "-map", "0:a?", "-fps_mode", "passthrough", "-enc_time_base:v", "demux", "-f", "null", "-"], capture_output=True, text=True).stderr
     assert not err, (Path(p).name, err[:500])
 
+def fausses_adresses(src, out, images):
+    """Copie un MP4 (une seule piste, index à la fin) avec une adresse par image, et met à 0 celles des images données :
+    défaut vu sur des rushs du M30T, où l'image elle-même est intacte."""
+    pos = [int(x["pos"]) for x in sonde(src, "-show_packets")["packets"]]
+    b = Path(src).read_bytes(); u = lambda n: int(n).to_bytes(4, "big")
+    def refaire(d):
+        s, i = b"", 0
+        while i < len(d):
+            n = int.from_bytes(d[i:i + 4], "big"); t, c = d[i + 4:i + 8], d[i + 8:i + n]; i += n
+            if t in (b"trak", b"mdia", b"minf", b"stbl"): c = refaire(c)
+            elif t == b"stsc": c = bytes(4) + u(1) + u(1) + u(1) + u(1)
+            elif t == b"stco": c = bytes(4) + u(len(pos)) + b"".join(u(0 if k in images else p) for k, p in enumerate(pos))
+            s += u(len(c) + 8) + t + c
+        return s
+    m = b.rindex(b"moov") - 4; assert m > max(pos), "index attendu à la fin"
+    c = refaire(b[m + 8:]); Path(out).write_bytes(b[:m] + u(len(c) + 8) + b"moov" + c)
+
 def boites(p):
     """Types des boîtes d'un MP4, dans l'ordre du fichier."""
     out, pos, n = [], 0, Path(p).stat().st_size

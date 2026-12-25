@@ -1532,6 +1532,23 @@ async function addFiles(list){
   checkCodecs().then(genThumbs);
 }
 
+/* Index abîmé de certains rushs DJI (vu sur des M30T, piste Écran) : une image intacte, rangée juste après la précédente, est
+   déclarée à une adresse fausse (0, l'en-tête du fichier). Une suite d'images déclarées avant la fin de la précédente est remise
+   à sa place quand leurs tailles comblent exactement le vide jusqu'à l'image suivante ; sinon rien n'est touché.
+   off(i), size(i) : adresse et taille de l'image i ; put(i, o) corrige l'adresse. Rend le nombre d'images corrigées. */
+function repareAdresses(n, off, size, put){
+  let nb = 0;
+  for(let i=1;i<n;i++){
+    const fin = off(i-1) + size(i-1);
+    if(off(i) >= fin) continue;
+    let k = i, o = fin;
+    while(k < n && k - i < 100 && off(k) < fin){ o += size(k); k++; }
+    if(k >= n || off(k) !== o) continue;
+    for(o = fin; i < k; i++){ put(i, o); o += size(i); nb++; }
+  }
+  return nb;
+}
+
 /* ---------- media (MP4 headers, samples, thumbnails) ----------
    parseMedia() lit ftyp + moov avec mp4box (liste des échantillons, rotation), Reader lit les octets d'un échantillon,
    VideoDecoder (WebCodecs) décode les images clés pour les vignettes. Mode navigateur seulement. */
@@ -1568,6 +1585,8 @@ async function parseMedia(file){
     if(box){ const ds = new DataStream(undefined, 0, DataStream.BIG_ENDIAN); box.write(ds); desc = new Uint8Array(ds.buffer, 8); }
     let bytes = 0, end = 0;
     const samples = trak.samples.map(x => { bytes += x.size; end = Math.max(end, x.cts + x.duration); return {offset:x.offset, size:x.size, cts:x.cts, dts:x.dts, dur:x.duration, key:x.is_sync}; });
+    const nb = repareAdresses(samples.length, i => samples[i].offset, i => samples[i].size, (i, o) => { samples[i].offset = o; });
+    if(nb) try { console.info(`${file.name} : ${nb} adresse(s) fausse(s) corrigée(s) dans l'index`); } catch(e){}
     const duration = end / ts;
     const mx = trak.tkhd && trak.tkhd.matrix;
     let rot = 0;
@@ -4773,6 +4792,7 @@ function mp4Track(b, dv, trak){
     for(let q=0; q<ent[e][1]; q++){ if(j >= n) break; off[j] = o; sdi[j] = ent[e][2]; o += size[j]; j++; }
   }
   n = j;
+  repareAdresses(n, i => off[i], i => size[i], (i, o) => { off[i] = o; });
   const dts = new Float64Array(n); let t = 0;
   for(let i=0;i<n;i++){ dts[i] = t; t += dur[i]; }
   // décalage d'affichage de la piste (liste de montage) : retard initial, puis début pris dans le média
