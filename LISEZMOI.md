@@ -1,7 +1,7 @@
 ---
 titre: Dérushage drone ESAM - guide d'utilisation
 statut: brouillon
-version: 0.32
+version: 0.33
 date_maj: 2026-12-25
 ---
 
@@ -54,6 +54,7 @@ Modifiez une intervention chacun votre tour, et laissez à Drive le temps de syn
 | `ESAM_Story_<date>_<mission>_1sur2.mp4`... | Story découpée en morceaux de 60 s maximum |
 | `ESAM_LinkedIn_<date>_<mission>.mp4`, `..._carre.mp4` | Vidéo LinkedIn 1080 x 1350 (4:5) ou 1080 x 1080 (carré) |
 | `ESAM_Rushs_<date>_<mission>_<début>-<fin>/` | Rushs bruts découpés autour d'un instant (menu Exporter), sans réencodage, avec leur télémétrie `.SRT` |
+| `ESAM_Rushs_passages_<date>_<mission>_<début>-<fin>/Grand_angle/`, `Thermique/`... | Rushs bruts des seuls passages cochés, un sous-dossier par piste |
 
 Les rushs d'origine ne sont jamais modifiés.
 
@@ -129,11 +130,22 @@ Le bouton **Exporter**, en haut de l'écran dans toutes les étapes, déplie la 
 - **Liste des plans** : un texte Markdown pensé pour être collé dans une conversation avec Claude afin de bâtir un storyboard. En tête, l'intervention, la date et la durée totale ; puis, pour chaque plan, son heure de début et de fin, sa durée, la caméra compilée, son nom, ses thèmes, son intérêt, sa sensibilité, « Ce qu'on voit » et le texte du carton ; enfin l'ordre du montage réseaux s'il existe (plans, plages, vitesses, textes). « Copier » le met dans le presse-papiers ; « Télécharger .md » le télécharge et, avec le dossier des rushs ouvert, l'y enregistre aussi (`ESAM_Plans_<date>_<mission>.md`). La liste peut sortir de l'ESAM : les commentaires internes n'y figurent que si « Inclure les commentaires internes » est coché ;
 - **Fiche de dérushage** : la fiche complète, commentaires internes compris, à garder à l'ESAM (« Exporter la fiche », seul bouton de la fiche dans l'appli ; « Reprendre une fiche » est dans l'étape Compilation).
 
+## Sortir les rushs bruts de vos passages (outil de détection)
+
+Pour donner à un outil d'analyse les seules phases de recherche, sans décollage, approche, retour, atterrissage ni changement de batterie :
+
+1. Dans Sélection, marquez chaque phase de recherche avec Début et Fin.
+2. Menu **Exporter**, dernière ligne, **Rushs bruts découpés** : « Mes passages » est choisi d'office. Décochez les passages à écarter.
+3. Cochez les pistes : grand angle et thermique le sont d'office, zoom, écran et téléphones sont au choix. Ce choix est retenu pour la fois suivante.
+4. « Découper » : les fichiers vont dans `ESAM_Rushs_passages_...`, un sous-dossier par piste. Un passage à cheval sur plusieurs rushs donne un fichier par rush ; deux passages qui se recouvrent sont réunis.
+
+Comme pour la découpe autour d'un instant (ci-dessous), les images sont celles du drone, sans réencodage, avec leurs métadonnées et leur télémétrie `.SRT` du même nom.
+
 ## Découper les rushs bruts autour d'un instant
 
 Pour envoyer à quelqu'un les rushs d'origine d'un moment précis (par exemple l'instant où l'animal a été repéré) sans envoyer tout le vol : menu **Exporter**, dernière ligne, **Rushs bruts découpés**. La fonction est volontairement discrète.
 
-1. Placez la tête de lecture sur l'instant, ou posez un repère ; ouvrez « Découper » et choisissez l'instant (tête de lecture ou un marqueur ; pour un passage, la marge s'ajoute avant son début et après sa fin).
+1. Placez la tête de lecture sur l'instant, ou posez un repère ; ouvrez « Découper », choisissez « Autour d'un instant » si des passages sont marqués, puis l'instant (tête de lecture ou un marqueur ; pour un passage, la marge s'ajoute avant son début et après sa fin).
 2. Réglez les minutes avant et après (5 et 2 par défaut, décimales acceptées ; le dernier réglage est retenu).
 3. La liste montre chaque piste (grand angle, zoom, thermique, écran, téléphones) avec sa **taille exacte**, la télémétrie `.SRT`, et le **total**. Décochez une piste pour l'écarter : le total suit.
 4. Choisissez de **garder** ou de **retirer** les métadonnées d'origine, puis « Découper ».
@@ -173,6 +185,7 @@ Le bandeau indique toujours la caméra réellement compilée (« compilée en zo
 
 | Version | Date | Changement |
 |---|---|---|
+| 0.33 | 2026-12-25 | Rushs bruts découpés : nouveau choix « Mes passages », pour ne sortir que les phases marquées (la recherche sans décollage, retour ni changement de batterie), par exemple pour un outil de détection. Grand angle et thermique cochés d'office, les autres pistes au choix ; un sous-dossier par piste, avec la télémétrie `.SRT`, sans recalcul. |
 | 0.32 | 2026-12-25 | Extraits bruts sans retouche calculés plus vite (environ une fois et demie en 1080p) : les images du rush ne sont plus redessinées avant d'être enregistrées. |
 | 0.31 | 2026-12-25 | Corrigé : « lecture impossible de DJI_..._S.MP4 » sur une vidéo pourtant lisible. Certains rushs DJI donnent une adresse fausse pour une image pourtant intacte : elle est retrouvée, y compris dans les rushs découpés. Si une image est vraiment abîmée, l'appli essaie d'autres façons de la lire, puis saute seulement ce qui est illisible et le signale dans le résultat. Vaut pour la vidéo compilée, les extraits et les vidéos Réseaux. |
 | 0.30 | 2026-12-23 | L'appli web fait désormais tout : le programme du PC est supprimé. Vidéo compilée : chapitres, titre dans le fichier, lecture qui démarre plus vite une fois en ligne, et choix « Calcul des images par » (carte graphique ou processeur) contre les petits blocs noirs. Dossier ouvert : rien ne se perd en quittant juste après une modification, la version la plus récente est reprise entre la fiche et le navigateur, les photos vont dans `Photos`. Réseaux : la musique est retrouvée en rouvrant l'intervention. Corrigé : photos et musique d'une intervention restaient dans la suivante. |

@@ -9,11 +9,14 @@ Prérequis : ffmpeg, playwright (pip install playwright ; playwright install chr
    réencodage), nom DJI avancé du début réel de la coupe (l'image clé qui précède 14:30:25), .SRT recalé sur la coupe. Puis la
    même découpe sans métadonnées : la date et l'appareil du téléphone ont disparu, une piste décochée n'est pas écrite.
 2. Fichiers choisis un par un, sans dossier (téléphone), autour d'un repère : le fichier découpé est téléchargé, identique.
+3. Par passages : seules les phases marquées sortent, un sous-dossier par piste ; grand angle et thermique cochés d'office, deux
+   passages qui se recouvrent ne donnent qu'un fichier, un passage à cheval sur deux vols en donne un par vol, un passage décoché
+   n'est pas écrit. Le choix des pistes est retenu.
 Les captures d'écran (téléphone et grand écran) sont écrites dans le dossier temporaire affiché.
 """
 import asyncio, hashlib, subprocess, tempfile
 from pathlib import Path
-from outils import aller, contenu, ouvrir, page, remplir, rushs, servir, sonde, sortir
+from outils import aller, contenu, marquer, ouvrir, page, remplir, rushs, servir, sonde, sortir
 
 SOUS = "ESAM_Rushs_2026-09-12_143025-143110"
 DRONE = ["DJI_20260912143005_0001_%s.MP4" % p for p in "WZT"]
@@ -137,10 +140,44 @@ async def sans_dossier(b, tmp, d, url, hache, nom):
     assert not erreurs, erreurs
     await ctx.close(); print("sans dossier : fichier téléchargé identique")
 
+async def passages(b, tmp, d, url):
+    """Trois passages (14:30:30 à 14:30:45, 14:30:40 à 14:30:50, 14:31:20 à 14:33:20 sur deux vols) et un quatrième décoché."""
+    ctx = await b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2); erreurs = []; pg = await page(ctx, url, erreurs)
+    rs = [str(x) for x in sorted(d.iterdir()) if x.suffix.lower() in (".mp4", ".srt")]
+    async def charger(): await pg.set_input_files("#fileIn", rs); await pg.wait_for_selector("#view:not([hidden])", timeout=30000); await pg.wait_for_timeout(1500)
+    await charger(); await marquer(pg, 25, 40); await marquer(pg, 35, 45); await pg.wait_for_timeout(1500)
+    await pg.evaluate("""() => Object.keys(localStorage).filter(k => k.indexOf("esam-derush:") === 0).forEach(k => { const e = JSON.parse(localStorage.getItem(k)), m = e.markers[0], t0 = m.at - 25;
+      [["c3", 75, 195], ["c4", 200, 210]].forEach(x => e.markers.push(Object.assign({}, m, {id:x[0], at:t0 + x[1], to:t0 + x[2]}))); localStorage.setItem(k, JSON.stringify(e)); })""")
+    await pg.reload(); await charger()
+    await pg.click("#xBtn"); await pg.click("#xCutGo"); await pg.wait_for_selector("#cmpCut:not([hidden])")
+    assert await pg.is_visible("#cutPass") and not await pg.is_visible("#cutBefore"), "découpe par passages attendue d'office"
+    assert await pg.locator("#cutPass input").count() == 4
+    await pg.click('#cutPass [data-pass="c4"]'); et = await tailles_pretes(pg)
+    coches = await pg.evaluate("[...document.querySelectorAll('#cutList [data-lens]')].filter(x => x.checked).map(x => x.dataset.lens)"); assert sorted(coches) == ["T", "W"], coches
+    assert [[round(p["a"]), round(p["z"])] for p in et["periodes"]] == [[25, 45], [75, 195]], et["periodes"]
+    assert len(et["fichiers"]) == 6 and all(f["srt"] for f in et["fichiers"]), et["fichiers"]
+    await pg.screenshot(path=str(tmp / "d6_passages.png")); await pg.set_viewport_size({"width": 1400, "height": 900}); await pg.screenshot(path=str(tmp / "d7_passages_pc.png"))
+    print("passages :", await pg.inner_text("#cutSpan"), "|", (await pg.inner_text("#cutList")).replace("\n", " | "))
+    await pg.click("#cutGo"); await pg.wait_for_selector("#cmpDone:not([hidden])", timeout=60000); print("résultat :", (await pg.inner_text("#cmpFile")).replace("\n", ", ")); await pg.screenshot(path=str(tmp / "d8_resultat.png"))
+    sous = et["dossier"]; assert sous.startswith("ESAM_Rushs_passages_2026-09-12") and sous.endswith("_143030-143320"), sous
+    ecrits = {n: t for n, t in (await contenu(pg)).items() if n.startswith(sous + "/")}; await sortir(pg, url, tmp, list(ecrits), "passages")
+    attendu = {f"{sous}/{'Grand_angle' if '_W' in f['nom'] else 'Thermique'}/{x['sortie']}": x["taille"] for f in et["fichiers"] for x in (f, f["srt"])}
+    assert ecrits == attendu and len(ecrits) == 12, (ecrits, attendu)
+    for f, (a, z) in zip(et["fichiers"], [(25, 45), (75, 90), (0, 20)] * 2):      # vol 2 : 14:33:00, soit 175 s après le début du premier
+        assert a - 9 < f["debut"] <= a and abs(f["fin"] - z) < 0.1, (f, a, z)
+        controle(d / f["nom"], tmp / "passages" / sous / ("Grand_angle" if "_W" in f["nom"] else "Thermique") / f["sortie"], f["debut"], z - f["debut"])
+    # le choix des pistes est retenu ; l'autre mode garde toutes les pistes
+    await pg.click("#cmpBack"); await pg.click('#cutList [data-lens="Z"]'); await pg.click("#cutMode [data-k='1']"); assert await pg.is_visible("#cutBefore") and not await pg.is_visible("#cutPass")
+    assert await pg.evaluate("[...document.querySelectorAll('#cutList [data-lens]')].every(x => x.checked)")
+    await pg.click("#cutMode [data-k='0']"); await tailles_pretes(pg); await pg.reload(); await charger()
+    await pg.click("#xBtn"); await pg.click("#xCutGo"); await tailles_pretes(pg); assert await pg.is_checked('#cutList [data-lens="Z"]') and await pg.is_checked('#cutList [data-lens="T"]')
+    assert not erreurs, erreurs
+    await ctx.close(); print("par passages : OK")
+
 async def tout(tmp, d, url):
     from playwright.async_api import async_playwright
     async with async_playwright() as p:
-        b = await p.chromium.launch(); hache, nom = await dossier(b, tmp, d, url); await sans_dossier(b, tmp, d, url, hache, nom); await b.close()
+        b = await p.chromium.launch(); hache, nom = await dossier(b, tmp, d, url); await asyncio.gather(sans_dossier(b, tmp, d, url, hache, nom), passages(b, tmp, d, url)); await b.close()
 
 def main():
     tmp = Path(tempfile.mkdtemp(prefix="esam_decoupe_test_")); d = rushs(tmp); url, srv = servir(tmp)
