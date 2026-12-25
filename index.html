@@ -1295,7 +1295,7 @@ dialog.sheet{border:var(--dlgedge);box-shadow:var(--dlgshadow)}
 <script>
 (function(){
 "use strict";
-const APP_VERSION = "0.30";
+const APP_VERSION = "0.31";
 const LENS = {W:"Grand angle", Z:"Zoom", T:"Thermique", V:"Visible", S:"Écran", N:"Nuit"};
 const ORDER = ["S","W","Z","T","V","N"];        // ordre d'affichage des pistes : l'écran de la radiocommande en premier
 const CAM_PRIO = ["W","Z","T","V","N","S"];     // caméra prise par défaut quand le choix du passage n'a pas d'image (compilation, réel, photo)
@@ -1532,6 +1532,23 @@ async function addFiles(list){
   checkCodecs().then(genThumbs);
 }
 
+/* Index abîmé de certains rushs DJI (vu sur des M30T, piste Écran) : une image intacte, rangée juste après la précédente, est
+   déclarée à une adresse fausse (0, l'en-tête du fichier). Une suite d'images déclarées avant la fin de la précédente est remise
+   à sa place quand leurs tailles comblent exactement le vide jusqu'à l'image suivante ; sinon rien n'est touché.
+   off(i), size(i) : adresse et taille de l'image i ; put(i, o) corrige l'adresse. Rend le nombre d'images corrigées. */
+function repareAdresses(n, off, size, put){
+  let nb = 0;
+  for(let i=1;i<n;i++){
+    const fin = off(i-1) + size(i-1);
+    if(off(i) >= fin) continue;
+    let k = i, o = fin;
+    while(k < n && k - i < 100 && off(k) < fin){ o += size(k); k++; }
+    if(k >= n || off(k) !== o) continue;
+    for(o = fin; i < k; i++){ put(i, o); o += size(i); nb++; }
+  }
+  return nb;
+}
+
 /* ---------- media (MP4 headers, samples, thumbnails) ----------
    parseMedia() lit ftyp + moov avec mp4box (liste des échantillons, rotation), Reader lit les octets d'un échantillon,
    VideoDecoder (WebCodecs) décode les images clés pour les vignettes. Mode navigateur seulement. */
@@ -1568,6 +1585,8 @@ async function parseMedia(file){
     if(box){ const ds = new DataStream(undefined, 0, DataStream.BIG_ENDIAN); box.write(ds); desc = new Uint8Array(ds.buffer, 8); }
     let bytes = 0, end = 0;
     const samples = trak.samples.map(x => { bytes += x.size; end = Math.max(end, x.cts + x.duration); return {offset:x.offset, size:x.size, cts:x.cts, dts:x.dts, dur:x.duration, key:x.is_sync}; });
+    const nb = repareAdresses(samples.length, i => samples[i].offset, i => samples[i].size, (i, o) => { samples[i].offset = o; });
+    if(nb) try { console.info(`${file.name} : ${nb} adresse(s) fausse(s) corrigée(s) dans l'index`); } catch(e){}
     const duration = end / ts;
     const mx = trak.tkhd && trak.tkhd.matrix;
     let rot = 0;
@@ -4046,7 +4065,7 @@ function fxApply(ctx, m, lens, t, g){
 /* ---------- compilation ----------
    buildPlan() : passages retenus (CMP.off), marge CMP.win, caméra effCam(). runCompile() : rendu par WebCodecs
    (cartons drawIntro/drawCard, images drawFrame) écrit par morceaux dans l'OPFS ou des Blob (jamais un seul ArrayBuffer). */
-let CMP = {soft:null, off:{}, win:0, clock:true, fmt:"h", hab:null, sep:false, running:false, cancel:false, blob:null, outs:null, ext:"webm", url:null, plan:null};
+let CMP = {soft:null, off:{}, win:0, clock:true, fmt:"h", hab:null, sep:false, running:false, cancel:false, blob:null, outs:null, perdu:[], ext:"webm", url:null, plan:null};
 try { const x = localStorage.getItem("esam-calcul"); if(x) CMP.soft = x === "processeur"; } catch(e){}
 /* habillage : cartons, heure incrustée et logo. Choix de l'utilisateur (CMP.hab), sinon d'office : oui pour des rushs,
    non quand la source est une vidéo déjà montée par l'outil (extraits bruts) */
@@ -4445,7 +4464,7 @@ async function compileWith(pl, soft){
   }
   async function abortOut(){ if(!out) return; try { out.enc.close(); } catch(e){} await out.tgt.abort(); out = null; }
   jobTitle(cmpTitle(hab));
-  CMP.running = true;CMP.cancel = false;$("cmpRun").querySelector(".warn").textContent = LOCAL_RUN_MSG;pcv.hidden = false;jobView("Run");
+  CMP.running = true;CMP.cancel = false;CMP.perdu = [];$("cmpRun").querySelector(".warn").textContent = LOCAL_RUN_MSG;pcv.hidden = false;jobView("Run");
   let doneSec = 0;
   const t0 = performance.now();
   let lastUi = 0;
@@ -4467,41 +4486,18 @@ async function compileWith(pl, soft){
   }
   const spans = [], chaps = [];           // passages et chapitres, en secondes de la vidéo produite
   async function piece(it, p){
-    const md = p.c.media;
-    const ts = md.timescale;
-    const sm = md.samples;
-    const fromU = p.from*1e6;
-    const toU = p.to*1e6;
-    const vit = p.vit || 1;
-    const dcfg = enc0.soft ? await cfgSoft(md) : cfgOf(md);
-    let i0 = 0;
-    let err = null;
+    const md = p.c.media, fromU = p.from*1e6, vit = p.vit || 1;
     let kept = 0;
-    for(let i=0;i<sm.length;i++){ if(sm[i].cts/ts*1e6 > fromU) break; if(sm[i].key) i0 = i; }
-    const dec = new VideoDecoder({
-      output: function(f){
-        const tU = f.timestamp;
-        if(CMP.cancel || encErr || tU < fromU - 2000 || tU >= toU){ f.close(); return; }
-        // accéléré : une image par trentième de seconde de sortie, les autres sont sautées ; ralenti : chaque image dure plus longtemps
-        if(vit > 1 && (tU - fromU)/vit < kept*33333 - 1000){ f.close(); return; }
-        drawFrame(octx, W, H, f, it, S.base + p.c.s + tU/1e6, md.rot, hab);
-        const d = vit > 1 ? 33333 : Math.round((f.duration || 33333)/vit); f.close();
-        const nf = new VideoFrame(ocv, {timestamp:Math.round(out.t), duration:d});
-        encodeFrame(nf); nf.close(); out.t += d; doneSec += d/1e6; kept++; ui();
-      },
-      error: function(e){ err = e; }
-    });
-    dec.configure(dcfg);
-    for(let j=i0;j<sm.length && !CMP.cancel && !err && !encErr;j++){
-      const x = sm[j];
-      if(x.dts/ts*1e6 > toU + 1e6) break;
-      await waitQ(dec, 4); await waitQ(out.enc, 4);
-      const data = await p.c.reader.read(x, 8*1024*1024);
-      dec.decode(new EncodedVideoChunk({type: x.key ? "key" : "delta", timestamp:Math.round(x.cts/ts*1e6), duration:Math.round(x.dur/ts*1e6), data:data}));
-    }
-    if(!err && !CMP.cancel) await dec.flush().catch(e => { err = err || e; });
-    try { dec.close(); } catch(e){}
-    if(err) throw new Error(`lecture impossible de ${p.c.name}`);
+    await rDecode(p.c, p.from, p.to, f => {
+      const tU = f.timestamp;
+      // accéléré : une image par trentième de seconde de sortie, les autres sont sautées ; ralenti : chaque image dure plus longtemps
+      if(CMP.cancel || encErr || (vit > 1 && (tU - fromU)/vit < kept*33333 - 1000)){ f.close(); return null; }
+      drawFrame(octx, W, H, f, it, S.base + p.c.s + tU/1e6, md.rot, hab);
+      const d = vit > 1 ? 33333 : Math.round((f.duration || 33333)/vit); f.close();
+      const nf = new VideoFrame(ocv, {timestamp:Math.round(out.t), duration:d});
+      encodeFrame(nf); nf.close(); out.t += d; doneSec += d/1e6; kept++; ui();
+      return tU;
+    }, async () => { if(encErr) throw encErr; await waitQ(out.enc, 4); }, enc0.soft);
   }
   try {
     if(!sep) await openOut();
@@ -4531,7 +4527,7 @@ async function compileWith(pl, soft){
     if(CMP.url) URL.revokeObjectURL(CMP.url);
     CMP.url = URL.createObjectURL(outs[0].blob);
     const size = outs.reduce((t, o) => t + o.blob.size, 0);
-    CMP.info = `${sep ? `${outs.length} extraits, ${len(pl.total)} au total` : `${hab ? "Vidéo" : "Extraits"} de ${len(pl.total)}`}, ${W} x ${H}, ${enc0.label}${enc0.soft ? " sans la carte graphique" : ""}, ${(size/1048576).toFixed(0)} Mo, ${sep ? "calculés" : hab ? "calculée" : "calculés"} ${enDuree((performance.now()-t0)/1000)}.${pl.skipped ? ` ${pl.skipped} marqueur(s) sans image ignoré(s).` : ""}${CMP.srt ? ` ${CMP.srt.count} commentaire(s) interne(s) dans un fichier de sous-titres à part.` : ""}${CMP.chap ? ` ${chaps.length} chapitres, dont la liste est dans un fichier à part.` : ""}${sep ? " L'aperçu montre le premier extrait." : ""}`;
+    CMP.info = `${sep ? `${outs.length} extraits, ${len(pl.total)} au total` : `${hab ? "Vidéo" : "Extraits"} de ${len(pl.total)}`}, ${W} x ${H}, ${enc0.label}${enc0.soft ? " sans la carte graphique" : ""}, ${(size/1048576).toFixed(0)} Mo, ${sep ? "calculés" : hab ? "calculée" : "calculés"} ${enDuree((performance.now()-t0)/1000)}.${pl.skipped ? ` ${pl.skipped} marqueur(s) sans image ignoré(s).` : ""}${perduTxt()}${CMP.srt ? ` ${CMP.srt.count} commentaire(s) interne(s) dans un fichier de sous-titres à part.` : ""}${CMP.chap ? ` ${chaps.length} chapitres, dont la liste est dans un fichier à part.` : ""}${sep ? " L'aperçu montre le premier extrait." : ""}`;
     jobDone(cmpDoneOpts());
     if(S.dirHandle){ saveToDir().catch(e => { toast(`Enregistrement dans le dossier impossible : ${e.message}`); }); }
     toast(hab ? "Vidéo compilée prête." : "Extraits prêts.");
@@ -4796,6 +4792,7 @@ function mp4Track(b, dv, trak){
     for(let q=0; q<ent[e][1]; q++){ if(j >= n) break; off[j] = o; sdi[j] = ent[e][2]; o += size[j]; j++; }
   }
   n = j;
+  repareAdresses(n, i => off[i], i => size[i], (i, o) => { off[i] = o; });
   const dts = new Float64Array(n); let t = 0;
   for(let i=0;i<n;i++){ dts[i] = t; t += dur[i]; }
   // décalage d'affichage de la piste (liste de montage) : retard initial, puis début pris dans le média
@@ -7406,7 +7403,7 @@ async function runReel(story){
   await rFonts();
   const cuts = story ? storyCuts(pl) : [0, pl.total], n = cuts.length - 1;
   const pcv = jobRun(LOCAL_RUN_MSG, RW, RH, rWhat(story));
-  CMP.running = true; CMP.cancel = false;
+  CMP.running = true; CMP.cancel = false; CMP.perdu = [];
   let pcm = null, aenc0 = null;
   if(REEL.music && REEL.music.file){
     aenc0 = await pickAudio();
@@ -7416,10 +7413,11 @@ async function runReel(story){
   try {
     for(let ci=0; ci<n && !CMP.cancel; ci++){
       let blob;
+      const np = CMP.perdu.length;
       try { blob = await rRender(pl, cuts[ci], cuts[ci+1], enc0, aenc0, pcm, pcv, ci, n); }
       catch(e){                          // calcul sans carte graphique en échec : reprendre le morceau avec les réglages du navigateur
         const alt = enc0.soft ? await pickEncoder(RW, RH, 10000000, false) : null; if(!alt) throw e;
-        enc0 = alt; blob = await rRender(pl, cuts[ci], cuts[ci+1], enc0, aenc0, pcm, pcv, ci, n);
+        enc0 = alt; CMP.perdu.length = np; blob = await rRender(pl, cuts[ci], cuts[ci+1], enc0, aenc0, pcm, pcv, ci, n);
       }
       if(blob) outs.push({name:`${rBaseName(story)+(story && n > 1 ? `_${ci+1}sur${n}` : "")}.mp4`, blob:blob, dur:cuts[ci+1] - cuts[ci]});
     }
@@ -7431,7 +7429,7 @@ async function runReel(story){
   const size = outs.reduce((t, o) => t + o.blob.size, 0);
   const sw = rSensLines();
   jobDone({url:REEL.url, onSave:rSaveAll, onBack:jobClose, saveLabel:n > 1 ? `Enregistrer les ${n} vidéos` : "Enregistrer la vidéo", files:outs.map(o => ({name:o.name})), where:n > 1 ? `${n} fichiers` : "Nom du fichier",
-    info:`${n > 1 ? `${n} vidéos de story` : rWhat(story)} : ${len(pl.total)}, ${RW} x ${RH}, ${enc0.label}${enc0.soft ? " sans la carte graphique" : ""}${pcm ? `, musique en ${aenc0.label}` : pl.r.musique && !REEL.music ? `, sans son (musique « ${pl.r.musique.nom} » à choisir à nouveau sur cet appareil)` : ", sans son"}, ${(size/1048576).toFixed(0)} Mo, calculé ${enDuree((performance.now() - t0)/1000)}.${sw.length ? ` Rappel : ${sw.join(" ; ")}.` : ""}${n > 1 ? " L'aperçu montre le premier morceau." : ""}${REEL.music && !aenc0 ? " Ce navigateur ne sait pas encoder le son : vidéo sans musique." : ""}${pcm && aenc0.mux === "opus" ? " Son en Opus : si Instagram refuse le fichier, refaites le calcul avec Chrome ou Edge sous Windows ou macOS." : ""}`});
+    info:`${n > 1 ? `${n} vidéos de story` : rWhat(story)} : ${len(pl.total)}, ${RW} x ${RH}, ${enc0.label}${enc0.soft ? " sans la carte graphique" : ""}${pcm ? `, musique en ${aenc0.label}` : pl.r.musique && !REEL.music ? `, sans son (musique « ${pl.r.musique.nom} » à choisir à nouveau sur cet appareil)` : ", sans son"}, ${(size/1048576).toFixed(0)} Mo, calculé ${enDuree((performance.now() - t0)/1000)}.${perduTxt()}${sw.length ? ` Rappel : ${sw.join(" ; ")}.` : ""}${n > 1 ? " L'aperçu montre le premier morceau." : ""}${REEL.music && !aenc0 ? " Ce navigateur ne sait pas encoder le son : vidéo sans musique." : ""}${pcm && aenc0.mux === "opus" ? " Son en Opus : si Instagram refuse le fichier, refaites le calcul avec Chrome ou Edge sous Windows ou macOS." : ""}`});
   if(S.dirHandle){ rSaveOuts().catch(e => { toast(`Enregistrement dans le dossier impossible : ${e.message}`); }); }
   toast(story ? "Story prête." : pl.r.fmt === "reel" ? "Réel prêt." : "Vidéo LinkedIn prête.");
 }
@@ -7541,41 +7539,107 @@ async function rRender(pl, A, B, enc0, aenc0, pcm, pcv, ci, n){
     throw e;
   }
 }
-/* décode les images d'un rush entre from et to (secondes locales) ; onFrame dessine et rend l'instant de fin, onReady émet ;
-   soft : sans la carte graphique */
+/* donne dans l'ordre les images d'un rush entre from et to (secondes locales), pour toutes les vidéos produites ; onFrame dessine,
+   ferme l'image et rend l'instant de fin (null : image sautée), onReady émet ; soft : d'abord sans la carte graphique.
+   Un arrêt du décodeur ne perd pas le passage : la lecture reprend après la dernière image rendue avec l'autre décodeur, puis avec
+   le lecteur vidéo de la page (rVideoFrames), plus tolérant, enfin à l'image clé suivante. La durée sautée va dans CMP.perdu. */
 async function rDecode(c, from, to, onFrame, onReady, soft){
-  const md = c.media;
-  const ts = md.timescale;
-  const sm = md.samples;
-  const fromU = from*1e6;
-  const toU = to*1e6;
-  let i0 = 0;
-  let err = null;
-  let pending = [];
-  for(let i=0;i<sm.length;i++){ if(sm[i].cts/ts*1e6 > fromU) break; if(sm[i].key) i0 = i; }
-  const dcfg = soft ? await cfgSoft(md) : cfgOf(md);
-  const dec = new VideoDecoder({output:function(f){ if(f.timestamp < fromU - 2000 || f.timestamp >= toU){ f.close(); return; } pending.push(f); }, error:function(e){ err = e; }});
-  dec.configure(dcfg);
-  async function drain(){
-    while(pending.length){ const f = pending.shift(), until = onFrame(f); if(until != null) await onReady(until); }
-  }
-  try {
-    for(let j=i0;j<sm.length && !CMP.cancel && !err;j++){
-      const x = sm[j];
-      if(x.dts/ts*1e6 > toU + 1e6) break;
-      await drain();
-      await waitQ(dec, 4);
-      await drain();
-      const data = await c.reader.read(x, 8*1024*1024);
-      dec.decode(new EncodedVideoChunk({type:x.key ? "key" : "delta", timestamp:Math.round(x.cts/ts*1e6), duration:Math.round(x.dur/ts*1e6), data:data}));
+  const md = c.media, ts = md.timescale, sm = md.samples, U = x => Math.round(x.cts/ts*1e6), fromU = from*1e6, toU = to*1e6;
+  let jEnd = -1, endU = 0;                       // dernier échantillon utile dans l'ordre du fichier : ne rien lire au-delà
+  sm.forEach((x, j) => { const t = U(x); if(t >= fromU - 2000 && t < toU){ jEnd = j; endU = Math.max(endU, t); } });
+  if(jEnd < 0) return;
+  let next = fromU - 2000, finU = fromU, start = next, n = 0, lost = 0, video = !!c.url;
+  const give = async f => {
+    const t = f.timestamp, fin = t + (f.duration || 33333), until = onFrame(f);
+    next = t + 1; finU = fin; n++;
+    if(until != null) await onReady(until);
+  };
+  const normal = cfgOf(md), logiciel = await cfgSoft(md), same = logiciel.hardwareAcceleration === normal.hardwareAcceleration;
+  const cfgs = same ? [normal] : soft ? [logiciel, normal] : [normal, logiciel];
+  while(!CMP.cancel){
+    for(let k=0; k<cfgs.length; k++){
+      const err = await rChunks(c, cfgs[k], start, jEnd, () => next, toU, give);
+      if(!err || next > endU || CMP.cancel) return done();
+      rTrace(c, next, cfgs[k].hardwareAcceleration || "décodeur", err);
+      start = next;
     }
-    if(!err && !CMP.cancel) await dec.flush().catch(e => { err = err || e; });
+    if(video){
+      const err = await rVideoFrames(c, sm.filter(x => U(x) >= next && U(x) < toU).sort((a, b) => a.cts - b.cts), give);
+      if(!err || CMP.cancel) return done();
+      rTrace(c, next, "lecteur", err); video = false;
+    }
+    // rien ne lit la suite : reprendre à l'image clé d'après (toujours plus loin que la reprise précédente)
+    const cle = sm.find((x, j) => j <= jEnd && x.key && U(x) > Math.max(start, next)), a = cle ? U(cle) : Math.min(toU, endU + 33333);
+    lost += Math.max(0, a - finU)/1e6; finU = a;
+    if(!cle) return done();
+    start = next = a;
+  }
+  function done(){
+    if(CMP.cancel) return;
+    if(!n) throw new Error(`lecture impossible de ${c.name} entre ${ms(from)} et ${ms(to)} (${isHevc(md.codec) ? "H.265" : /^avc/i.test(md.codec) ? "H.264" : md.codec}, ${md.width} x ${md.height}). Décochez ce passage ou choisissez une autre caméra`);
+    if(lost > 0.1) CMP.perdu.push({nom:c.name, s:lost});
+  }
+}
+function rTrace(c, u, quoi, err){ try { console.warn(`${c.name} : ${quoi} arrêté vers ${(u/1e6).toFixed(2)} s (${c.media.codec})`, err); } catch(e){} }
+/* phrase sur les images sautées, pour le résultat d'un calcul */
+function perduTxt(){
+  const par = {}; CMP.perdu.forEach(x => { par[x.nom] = (par[x.nom] || 0) + x.s; });
+  return Object.keys(par).map(k => ` Images abîmées sautées dans ${k} : ${par[k].toFixed(1).replace(".", ",")} s.`).join("");
+}
+/* une passe du décodeur WebCodecs depuis l'image clé qui précède startU ; rend l'erreur du décodeur, ou null. Les erreurs de
+   lecture du fichier, du dessin et de l'encodage remontent telles quelles. */
+async function rChunks(c, cfg, startU, jEnd, next, toU, give){
+  const md = c.media, ts = md.timescale, sm = md.samples;
+  let i0 = 0, err = null, pending = [], wake = null;
+  const ping = () => { if(wake){ const w = wake; wake = null; w(); } };
+  const pause = () => new Promise(r => { wake = r; setTimeout(r, 250); });
+  for(let i=0;i<=jEnd;i++){ if(sm[i].cts/ts*1e6 > startU + 2000) break; if(sm[i].key) i0 = i; }
+  const dec = new VideoDecoder({output:function(f){ if(f.timestamp < next() || f.timestamp >= toU){ f.close(); return; } pending.push(f); ping(); }, error:function(e){ err = err || e; ping(); }});
+  async function drain(){ while(pending.length && !CMP.cancel) await give(pending.shift()); }
+  try {
+    try { dec.configure(cfg); } catch(e){ return e; }
+    dec.addEventListener("dequeue", ping);
+    for(let j=i0;j<=jEnd && !CMP.cancel && !err;j++){
+      const x = sm[j]; if(!x.size) continue;
+      await drain();
+      while(!err && !CMP.cancel && qsize(dec) > 4){ await pause(); await drain(); }      // rendre les images au fur et à mesure : le décodeur en a peu
+      const data = await c.reader.read(x, 8*1024*1024);
+      if(err || CMP.cancel) break;
+      try { dec.decode(new EncodedVideoChunk({type:x.key ? "key" : "delta", timestamp:Math.round(x.cts/ts*1e6), duration:Math.round(x.dur/ts*1e6), data:data})); } catch(e){ err = err || e; }
+    }
+    if(!err && !CMP.cancel){
+      let fini = false;
+      dec.flush().then(() => { fini = true; ping(); }, e => { err = err || e; fini = true; ping(); });
+      while(!fini && !CMP.cancel){ await drain(); if(!fini) await pause(); }
+    }
     await drain();
+    return err;
   } finally {
     pending.forEach(f => { try { f.close(); } catch(e){} }); pending = [];
     try { dec.close(); } catch(e){}
   }
-  if(err) throw new Error(`lecture impossible de ${c.name}`);
+}
+/* secours : les images liste (échantillons triés) prises une à une dans un lecteur vidéo caché. Lent mais il lit ce que l'écran lit.
+   Le lecteur tourne déjà l'image (téléphone en portrait) : elle est remise dans le sens du fichier, comme une image décodée. */
+async function rVideoFrames(c, liste, give){
+  const md = c.media, ts = md.timescale, vid = document.createElement("video"), cv = rCanvas(md.width, md.height), cx = softCtx(cv, true);
+  let prev = null;
+  vid.muted = true; vid.preload = "auto"; vid.playsInline = true;
+  try {
+    try { const p = once(vid, "loadeddata", 10000); vid.src = c.url; await p; } catch(e){ return e; }
+    for(let i=0;i<liste.length && !CMP.cancel;i++){
+      const x = liste[i], t = Math.max(0, Math.min((x.cts + x.dur/2)/ts, vid.duration - 0.001));
+      try { const p = once(vid, "seeked", 8000); vid.currentTime = t; await p; } catch(e){ return e; }
+      if(vid.error || vid.readyState < 2) return vid.error || new Error("image absente");
+      // « seeked » arrive parfois avant l'image : attendre que l'instant de l'image affichée ait changé
+      let u = prev;
+      for(let k=0; k<30; k++){ const f = new VideoFrame(vid, {}); u = f.timestamp; f.close(); if(u !== prev) break; await new Promise(r => setTimeout(r, 10)); }
+      prev = u;
+      drawRot(cx, vid, (360 - (md.rot || 0)) % 360, 0, 0, md.width, md.height);
+      await give(new VideoFrame(cv, {timestamp:Math.round(x.cts/ts*1e6), duration:Math.round(x.dur/ts*1e6)}));
+    }
+    return null;
+  } finally { vid.removeAttribute("src"); vid.load(); }
 }
 async function rSaveOuts(){
   const dir = S.dirHandle;

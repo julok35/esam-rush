@@ -1,8 +1,8 @@
 ---
 titre: Dérushage drone ESAM - guide d'utilisation
 statut: brouillon
-version: 0.30
-date_maj: 2026-12-23
+version: 0.31
+date_maj: 2026-12-25
 ---
 
 # Dérushage drone ESAM - guide d'utilisation
@@ -173,6 +173,7 @@ Le bandeau indique toujours la caméra réellement compilée (« compilée en zo
 
 | Version | Date | Changement |
 |---|---|---|
+| 0.31 | 2026-12-25 | Corrigé : « lecture impossible de DJI_..._S.MP4 » sur une vidéo pourtant lisible. Certains rushs DJI donnent une adresse fausse pour une image pourtant intacte : elle est retrouvée, y compris dans les rushs découpés. Si une image est vraiment abîmée, l'appli essaie d'autres façons de la lire, puis saute seulement ce qui est illisible et le signale dans le résultat. Vaut pour la vidéo compilée, les extraits et les vidéos Réseaux. |
 | 0.30 | 2026-12-23 | L'appli web fait désormais tout : le programme du PC est supprimé. Vidéo compilée : chapitres, titre dans le fichier, lecture qui démarre plus vite une fois en ligne, et choix « Calcul des images par » (carte graphique ou processeur) contre les petits blocs noirs. Dossier ouvert : rien ne se perd en quittant juste après une modification, la version la plus récente est reprise entre la fiche et le navigateur, les photos vont dans `Photos`. Réseaux : la musique est retrouvée en rouvrant l'intervention. Corrigé : photos et musique d'une intervention restaient dans la suivante. |
 | 0.29 | 2026-12-23 | Réels, stories et vidéos LinkedIn encodés sans la carte graphique quand le navigateur le permet, pour éviter les petits blocs noirs vus sur une vidéo publiée ; le calcul peut être plus long. |
 | 0.28 | 2026-12-22 | Mode PC : réglages `carte_graphique_compilation` et `carte_graphique_reseaux` pour encoder par le processeur. |
