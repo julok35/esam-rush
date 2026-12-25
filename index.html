@@ -1295,7 +1295,7 @@ dialog.sheet{border:var(--dlgedge);box-shadow:var(--dlgshadow)}
 <script>
 (function(){
 "use strict";
-const APP_VERSION = "0.31";
+const APP_VERSION = "0.32";
 const LENS = {W:"Grand angle", Z:"Zoom", T:"Thermique", V:"Visible", S:"Écran", N:"Nuit"};
 const ORDER = ["S","W","Z","T","V","N"];        // ordre d'affichage des pistes : l'écran de la radiocommande en premier
 const CAM_PRIO = ["W","Z","T","V","N","S"];     // caméra prise par défaut quand le choix du passage n'a pas d'image (compilation, réel, photo)
@@ -3850,6 +3850,8 @@ function fxMake(m){
 }
 function fxFlous(m, lens){ return fxGet(m).flous.filter(z => !z.cam || z.cam === lens); }
 function fxFormes(m, lens){ return fxGet(m).formes.filter(f => !f.cam || f.cam === lens); }
+/* le passage a-t-il une retouche dessinée sur l'image de cette caméra (flou, forme ou couleurs) ? Dans le doute, oui. */
+function fxTouche(m, lens){ return !!(fxFlous(m, lens).length || fxFormes(m, lens).length || fxGet(m).couleurs.some(q => q.cam === lens)); }
 /* plage du passage en secondes de timeline ; un repère vaut 3 s avant et après l'instant */
 function fxSpan(m){
   const a = m.at - S.base, z = (m.to != null ? m.to : m.at) - S.base, d = m.to != null ? 0 : 3;
@@ -4426,6 +4428,25 @@ function blobTarget(){
     },
     abort: async function(){ parts = []; patches = []; }};
 }
+/* image décodée que l'encodeur peut prendre telle quelle, sans passer par le canevas (extrait brut sans retouche : bien plus
+   rapide) : à la taille de sortie, 8 bits, et dans les couleurs que donne le canevas (bt709), pour ne pas changer de teinte
+   d'un passage à l'autre */
+function imageDirecte(f, W, H){
+  const c = f.colorSpace, r = f.visibleRect;
+  return (f.format === "I420" || f.format === "NV12") && f.displayWidth === W && f.displayHeight === H && !!r && r.width === W && r.height === H
+    && !!c && c.matrix === "bt709" && c.primaries === "bt709" && c.transfer === "bt709" && c.fullRange === false;
+}
+/* image du canevas codée comme celles d'un rush (I420, bt709, niveaux 16 à 235), pour l'intercaler parmi des images directes */
+function image709(ctx, W, H, tm){
+  const p = ctx.getImageData(0, 0, W, H).data, cw = W >> 1, n = W*H, o = new Uint8Array(n + 2*cw*(H >> 1)), nv = n + cw*(H >> 1);
+  for(let i=0, k=0; i<n; i++, k+=4) o[i] = 16.5 + (0.2126*p[k] + 0.7152*p[k+1] + 0.0722*p[k+2])*219/255;
+  for(let y=0, j=0; y<H; y+=2) for(let x=0; x<W; x+=2, j++){
+    const a = (y*W + x)*4, b = a + W*4, r = (p[a] + p[a+4] + p[b] + p[b+4])/4, g = (p[a+1] + p[a+5] + p[b+1] + p[b+5])/4, u = (p[a+2] + p[a+6] + p[b+2] + p[b+6])/4;
+    const l = 0.2126*r + 0.7152*g + 0.0722*u;
+    o[n + j] = 128.5 + (u - l)/1.8556*224/255; o[nv + j] = 128.5 + (r - l)/1.5748*224/255;
+  }
+  return new VideoFrame(o, Object.assign({format:"I420", codedWidth:W, codedHeight:H, colorSpace:{matrix:"bt709", primaries:"bt709", transfer:"bt709", fullRange:false}}, tm));
+}
 async function runCompile(){
   const pl = buildPlan();if(!pl.items.length) return;
   if(!cmpSoft(outDims(pl.items))) return compileWith(pl, false);
@@ -4450,12 +4471,15 @@ async function compileWith(pl, soft){
   // une sortie = un fichier : toute la vidéo, ou un fichier par passage (extraits séparés)
   let encErr = null, out = null;
   const outs = [];
-  async function openOut(){
+  // extraits bruts : un fichier dont aucun passage n'est retouché reçoit les images du rush telles quelles (out.droit, fixé à la
+  // première image et valable pour tout le fichier : le canevas code les niveaux autrement, la teinte changerait en cours de route)
+  const nuIt = it => !fxTouche(it.m, it.tr.lens) && it.pieces.every(p => !p.c.media.rot);
+  async function openOut(its){
     const tgt = sep ? blobTarget() : await makeTarget(); CMP.store = tgt.kind;
     const muxer = new Mp4Muxer.Muxer({target:tgt.target, video:{codec:enc0.mux, width:W, height:H}, fastStart:false, firstTimestampBehavior:"offset"});
     const enc = new VideoEncoder({output:function(chunk, meta){ muxer.addVideoChunk(chunk, meta); }, error:function(e){ encErr = e; }});
     enc.configure(enc0.cfg);
-    out = {tgt:tgt, muxer:muxer, enc:enc, t:0, sinceKey:-1};
+    out = {tgt:tgt, muxer:muxer, enc:enc, t:0, sinceKey:-1, nu:!hab && its.every(nuIt), droit:null};
   }
   async function closeOut(name){
     await out.enc.flush(); out.enc.close(); out.muxer.finalize();
@@ -4469,11 +4493,11 @@ async function compileWith(pl, soft){
   const t0 = performance.now();
   let lastUi = 0;
   let lbl = "";
-  function ui(force){
+  function ui(force, img){              // img : image à montrer, sinon le canevas
     const now = performance.now(); if(!force && now - lastUi < 250) return; lastUi = now;
     const frac = Math.min(1, doneSec/pl.total), el = (now - t0)/1000, sp = el > 1 ? doneSec/el : 0;
     jobProgress(frac, `${lbl} (${Math.round(frac*100)} %${sp > 0.05 ? `, reste environ ${len((pl.total-doneSec)/sp)}` : ""})`);
-    pctx.drawImage(ocv, 0, 0, pcv.width, pcv.height);
+    pctx.drawImage(img || ocv, 0, 0, pcv.width, pcv.height);
   }
   function encodeFrame(fr){ const key = out.sinceKey < 0 || out.sinceKey >= 60; out.enc.encode(fr, {keyFrame:key}); out.sinceKey = key ? 0 : out.sinceKey + 1; }
   async function still(drawFn, sec){
@@ -4492,19 +4516,20 @@ async function compileWith(pl, soft){
       const tU = f.timestamp;
       // accéléré : une image par trentième de seconde de sortie, les autres sont sautées ; ralenti : chaque image dure plus longtemps
       if(CMP.cancel || encErr || (vit > 1 && (tU - fromU)/vit < kept*33333 - 1000)){ f.close(); return null; }
-      drawFrame(octx, W, H, f, it, S.base + p.c.s + tU/1e6, md.rot, hab);
-      const d = vit > 1 ? 33333 : Math.round((f.duration || 33333)/vit); f.close();
-      const nf = new VideoFrame(ocv, {timestamp:Math.round(out.t), duration:d});
-      encodeFrame(nf); nf.close(); out.t += d; doneSec += d/1e6; kept++; ui();
+      const d = vit > 1 ? 33333 : Math.round((f.duration || 33333)/vit), droit = out.nu && out.droit !== false && imageDirecte(f, W, H);
+      if(out.droit == null) out.droit = droit;
+      if(!droit) drawFrame(octx, W, H, f, it, S.base + p.c.s + tU/1e6, md.rot, hab);
+      const tm = {timestamp:Math.round(out.t), duration:d}, nf = !droit && out.droit ? image709(octx, W, H, tm) : new VideoFrame(droit ? f : ocv, tm); f.close();
+      encodeFrame(nf); out.t += d; doneSec += d/1e6; kept++; ui(false, droit ? nf : null); nf.close();
       return tU;
     }, async () => { if(encErr) throw encErr; await waitQ(out.enc, 4); }, enc0.soft);
   }
   try {
-    if(!sep) await openOut();
+    if(!sep) await openOut(pl.items);
     if(hab){ lbl = "Ouverture"; chaps.push({t:0, nom:"Ouverture"}); await still(() => { drawIntro(octx, W, H, pl); }, 3); }
     for(let i=0;i<pl.items.length && !CMP.cancel;i++){
       const it = pl.items[i]; lbl = `Passage ${i+1} sur ${pl.items.length} : ${label(it.m)}`;
-      if(sep) await openOut();
+      if(sep) await openOut([it]);
       chaps.push({t:out.t/1e6, nom:`${i+1}. ${label(it.m)} (${clockAbs(it.absA)})`});
       if(hab) await still(() => { drawCard(octx, W, H, it, i, pl.items.length); }, cardSec(it));
       const spA = out.t/1e6;
