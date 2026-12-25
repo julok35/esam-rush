@@ -8,13 +8,14 @@ Prérequis : ffmpeg, playwright (pip install playwright ; playwright install chr
    écrits. Chaque fichier est contrôlé par ffprobe : durée, images identiques à celles de la source (mêmes paquets, donc aucun
    réencodage), nom DJI avancé du début réel de la coupe (l'image clé qui précède 14:30:25), .SRT recalé sur la coupe. Puis la
    même découpe sans métadonnées : la date et l'appareil du téléphone ont disparu, une piste décochée n'est pas écrite.
-2. Fichiers choisis un par un, sans dossier (téléphone), autour d'un repère : le fichier découpé est téléchargé, identique.
+2. Fichiers choisis un par un, sans dossier (téléphone), autour d'un repère : plusieurs fichiers sortent en une seule
+   archive .zip (un seul enregistrement), un fichier seul est téléchargé tel quel ; mêmes octets que dans le dossier.
 3. Par passages : seules les phases marquées sortent, un sous-dossier par piste ; grand angle et thermique cochés d'office, deux
    passages qui se recouvrent ne donnent qu'un fichier, un passage à cheval sur deux vols en donne un par vol, un passage décoché
    n'est pas écrit. Le choix des pistes est retenu.
 Les captures d'écran (téléphone et grand écran) sont écrites dans le dossier temporaire affiché.
 """
-import asyncio, hashlib, subprocess, tempfile
+import asyncio, hashlib, subprocess, tempfile, zipfile
 from pathlib import Path
 from outils import aller, contenu, marquer, ouvrir, page, remplir, rushs, servir, sonde, sortir
 
@@ -119,7 +120,7 @@ async def dossier(b, tmp, d, url):
     return hache, noms[0]
 
 async def sans_dossier(b, tmp, d, url, hache, nom):
-    """Téléphone : une seule piste, le fichier découpé est téléchargé."""
+    """Téléphone : une archive pour plusieurs fichiers, le fichier lui-même s'il est seul."""
     ctx = await b.new_context(viewport={"width": 390, "height": 844}, accept_downloads=True); erreurs = []
     await ctx.add_init_script("window.showDirectoryPicker = undefined"); pg = await page(ctx, url, erreurs, dossier=False)
     await pg.set_input_files("#fileIn", [str(d / n) for n in DRONE + [TEL]] + [str(d / n.replace(".MP4", ".SRT")) for n in DRONE])
@@ -129,6 +130,14 @@ async def sans_dossier(b, tmp, d, url, hache, nom):
     await aller(pg, 3); await ouvrir_decoupe(pg, 0.5, 0.25); await pg.select_option("#cutAt", index=1)
     et = await tailles_pretes(pg); assert [f["nom"] for f in et["fichiers"]] == DRONE + [TEL], et["fichiers"]
     await pg.screenshot(path=str(tmp / "d5_telephone.png"))
+    assert ".zip" in await pg.inner_text("#cutNote") and "Chrome ou Edge" in await pg.inner_text("#cutNote")
+    recus = []; pg.on("download", lambda x: recus.append(x))
+    await pg.click("#cutGo"); await pg.wait_for_selector("#cmpDone:not([hidden])", timeout=60000); await pg.screenshot(path=str(tmp / "d9_archive.png"))
+    async with pg.expect_download() as dl: await pg.click("#cmpSave")
+    z = zipfile.ZipFile(await (await dl.value).path()); await pg.wait_for_timeout(1500); assert len(recus) == 1, "un seul enregistrement attendu"
+    assert (await dl.value).suggested_filename == et["dossier"] + ".zip" and z.testzip() is None
+    lus = {n: hashlib.sha256(z.read(n)).hexdigest() for n in z.namelist()}; assert len(lus) == 7 and lus == {f"{et['dossier']}/{n}": h for n, h in hache.items()}, (lus, hache)
+    print("archive :", (await pg.inner_text("#cmpFile")).replace("\n", ", "), "|", await pg.inner_text("#cmpInfo")); await pg.click("#cmpBack"); await tailles_pretes(pg)
     for lens in ("Z", "T"): await pg.click(f'#cutList [data-lens="{lens}"]')
     await pg.click("#cutList [data-srt]")
     await pg.click('#cutList input[data-lens]:not([data-lens="W"]):checked')      # la piste du téléphone

@@ -4,7 +4,7 @@ coupe des stories, reprise d'une fiche, découpe sans réencodage, chapitres et 
 Usage : python tests/test_unitaire.py      (quelques secondes)
 Prérequis : ffmpeg, playwright (pip install playwright ; playwright install chromium).
 """
-import base64, json, subprocess, tempfile
+import base64, io, json, subprocess, tempfile, zipfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from outils import RACINE, boites, fausses_adresses, sonde
@@ -145,6 +145,13 @@ def test_decoupe_noms_et_telemetrie(pg):
     assert out[-1].startswith("7\n00:00:06,000 --> 00:00:06,900\n") and "[latitude: 45.1]" in out[-1], out[-1]
     assert couper("\ufeff" + SRT_ESSAI.replace("\n", "\r\n"), 6.0, 12.9) == couper(SRT_ESSAI, 6.0, 12.9)
     assert couper(SRT_ESSAI, 30, 40) == "" and couper("n'importe quoi", 0, 9) == ""
+
+def test_archive_zip(pg):
+    """zipBlob : archive lue par un autre outil (sommes de contrôle, noms accentués, fichier vide), en Zip ordinaire et en Zip64."""
+    xs = [["D/Écran/a.txt", "é" * 5001], ["D/vide.txt", ""], ["D/b.txt", "0123456789" * 7 + "abc"], ["D/c.txt", "fin"]]
+    for seuil in (None, 9000, 50, 1):
+        z = zipfile.ZipFile(io.BytesIO(base64.b64decode(pg.evaluate("([x, m]) => ESAM_TEST.cut.zip(x, m)", [xs, seuil]))))
+        assert z.testzip() is None and [[n, z.read(n).decode()] for n in z.namelist()] == xs, (seuil, z.namelist())
 
 def test_chapitres_et_index(pg):
     """mp4Fin : index avant les images, titre et chapitres lus par ffprobe, images et son inchangés ; un fichier illisible est rendu tel quel."""
