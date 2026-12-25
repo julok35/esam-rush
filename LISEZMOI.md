@@ -1,7 +1,7 @@
 ---
 titre: Dérushage drone ESAM - guide d'utilisation
 statut: brouillon
-version: 0.33
+version: 0.34
 date_maj: 2026-12-25
 ---
 
@@ -150,7 +150,7 @@ Pour envoyer à quelqu'un les rushs d'origine d'un moment précis (par exemple l
 3. La liste montre chaque piste (grand angle, zoom, thermique, écran, téléphones) avec sa **taille exacte**, la télémétrie `.SRT`, et le **total**. Décochez une piste pour l'écarter : le total suit.
 4. Choisissez de **garder** ou de **retirer** les métadonnées d'origine, puis « Découper ».
 
-Ce qui est écrit : un fichier par rush, dans le sous-dossier `ESAM_Rushs_<date>_<mission>_<début>-<fin>` du dossier des rushs ouvert dans Chrome ou Edge ; sans dossier (téléphone), les fichiers sont téléchargés un par un. L'image et le son sont recopiés tels quels, sans réencodage : la qualité est celle du drone et l'opération prend quelques secondes.
+Ce qui est écrit : un fichier par rush, dans le sous-dossier `ESAM_Rushs_<date>_<mission>_<début>-<fin>` du dossier des rushs ouvert dans Chrome ou Edge ; sans dossier ouvert, Chrome et Edge demandent où écrire ; là où le navigateur ne le permet pas (téléphone, Safari, Firefox), tout est réuni dans une seule archive `.zip` à extraire ensuite. L'image et le son sont recopiés tels quels, sans réencodage : la qualité est celle du drone et l'opération prend quelques secondes.
 
 - La coupe part de l'**image clé** qui précède le début demandé : le fichier peut commencer une à quelques secondes plus tôt que prévu (la durée réelle est affichée sous chaque piste).
 - Un fichier DJI découpé garde un nom DJI, dont l'heure avance jusqu'au début de la coupe : rouvert dans l'outil, il reste calé sur l'heure réelle. Un autre fichier reçoit le suffixe `_extrait_HHMMSS`.
@@ -185,6 +185,7 @@ Le bandeau indique toujours la caméra réellement compilée (« compilée en zo
 
 | Version | Date | Changement |
 |---|---|---|
+| 0.34 | 2026-12-25 | Rushs bruts découpés, quand le dossier des rushs n'est pas ouvert : une seule archive `.zip`, avec ses sous-dossiers par piste, au lieu d'une série de téléchargements dispersés. |
 | 0.33 | 2026-12-25 | Rushs bruts découpés : nouveau choix « Mes passages », pour ne sortir que les phases marquées (la recherche sans décollage, retour ni changement de batterie), par exemple pour un outil de détection. Grand angle et thermique cochés d'office, les autres pistes au choix ; un sous-dossier par piste, avec la télémétrie `.SRT`, sans recalcul. |
 | 0.32 | 2026-12-25 | Extraits bruts sans retouche calculés plus vite (environ une fois et demie en 1080p) : les images du rush ne sont plus redessinées avant d'être enregistrées. |
 | 0.31 | 2026-12-25 | Corrigé : « lecture impossible de DJI_..._S.MP4 » sur une vidéo pourtant lisible. Certains rushs DJI donnent une adresse fausse pour une image pourtant intacte : elle est retrouvée, y compris dans les rushs découpés. Si une image est vraiment abîmée, l'appli essaie d'autres façons de la lire, puis saute seulement ce qui est illisible et le signale dans le résultat. Vaut pour la vidéo compilée, les extraits et les vidéos Réseaux. |

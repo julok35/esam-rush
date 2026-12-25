@@ -1299,7 +1299,7 @@ dialog.sheet{border:var(--dlgedge);box-shadow:var(--dlgshadow)}
 <script>
 (function(){
 "use strict";
-const APP_VERSION = "0.33";
+const APP_VERSION = "0.34";
 const LENS = {W:"Grand angle", Z:"Zoom", T:"Thermique", V:"Visible", S:"Écran", N:"Nuit"};
 const ORDER = ["S","W","Z","T","V","N"];        // ordre d'affichage des pistes : l'écran de la radiocommande en premier
 const CAM_PRIO = ["W","Z","T","V","N","S"];     // caméra prise par défaut quand le choix du passage n'a pas d'image (compilation, réel, photo)
@@ -5188,9 +5188,47 @@ async function cutPlan(spec){
   return out;
 }
 function cutWhere(){
-  return S.dirHandle ? "Les fichiers seront écrits dans un sous-dossier du dossier des rushs." : canDir ? "Vous choisirez le dossier où les écrire." : "Les fichiers seront à enregistrer un par un.";
+  return S.dirHandle ? "Les fichiers seront écrits dans un sous-dossier du dossier des rushs." : canDir ? "Vous choisirez le dossier où les écrire." : cutSel().length + (CUT.srt ? cutSel().filter(x => x.r.srt).length : 0) > 1 ? "Ce navigateur ne permet pas d'écrire dans un dossier : les fichiers seront réunis dans une archive .zip. Pour l'éviter, ouvrez l'appli dans Chrome ou Edge sur ordinateur." : "Vous enregistrerez le fichier où vous voulez.";
 }
 const CUT_STOP = {};          // annulation pendant l'écriture
+/* Archive .zip sans compression : un seul enregistrement là où l'on ne peut pas écrire dans un dossier (en série, le
+   navigateur ne demande l'emplacement que du premier fichier et disperse les autres). Le Blob rendu est fait des Blobs reçus :
+   ils sont lus une fois, par tranches, pour leur somme de contrôle, jamais gardés en mémoire. Au-delà de max (4 Go), champs Zip64.
+   entrees : [{chemin, blob}] ; tick(octets lus) peut lever une erreur pour arrêter. */
+const CRC_T = [];
+function crc32(crc, u8){
+  if(!CRC_T.length) for(let k=0;k<8;k++){ const t = CRC_T[k] = new Uint32Array(256); for(let i=0;i<256;i++){ let c = k ? CRC_T[k-1][i] : i; if(k) c = CRC_T[0][c & 255] ^ (c >>> 8); else for(let j=0;j<8;j++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[i] = c; } }
+  const [t0, t1, t2, t3, t4, t5, t6, t7] = CRC_T, n = u8.length - u8.length % 8; let c = ~crc, i = 0;
+  for(; i<n; i+=8){
+    c ^= u8[i] | u8[i+1] << 8 | u8[i+2] << 16 | u8[i+3] << 24;
+    c = t7[c & 255] ^ t6[c >>> 8 & 255] ^ t5[c >>> 16 & 255] ^ t4[c >>> 24] ^ t3[u8[i+4]] ^ t2[u8[i+5]] ^ t1[u8[i+6]] ^ t0[u8[i+7]];
+  }
+  for(; i<u8.length; i++) c = t0[(c ^ u8[i]) & 255] ^ (c >>> 8);
+  return ~c >>> 0;
+}
+async function zipBlob(entrees, tick, max){
+  const MAX = max || 0xFFFFFFFF, STEP = 16*1048576, d = new Date(), parts = [], index = []; let pos = 0;
+  const heure = d.getHours() << 11 | d.getMinutes() << 5 | d.getSeconds() >> 1, jour = (d.getFullYear() - 1980) << 9 | (d.getMonth() + 1) << 5 | d.getDate();
+  // champs : [taille en octets, valeur], petit-boutiste
+  const oct = champs => { const v = new DataView(new ArrayBuffer(champs.reduce((t, c) => t + c[0], 0))); let p = 0; champs.forEach(c => { if(c[0] === 2) v.setUint16(p, c[1], true); else if(c[0] === 4) v.setUint32(p, c[1], true); else { v.setUint32(p, c[1] % 4294967296, true); v.setUint32(p + 4, Math.floor(c[1]/4294967296), true); } p += c[0]; }); return new Uint8Array(v.buffer); };
+  const put = x => { parts.push(x); pos += x.size != null ? x.size : x.length; };
+  for(const e of entrees){
+    const n = e.blob.size, nom = new TextEncoder().encode(e.chemin), debut = pos, gros = n >= MAX, loin = debut >= MAX; let crc = 0;
+    for(let p=0; p<n; p+=STEP){ crc = crc32(crc, new Uint8Array(await e.blob.slice(p, p + STEP).arrayBuffer())); if(tick) tick(Math.min(STEP, n - p)); }
+    const t = gros ? 0xFFFFFFFF : n, commun = v => [[2, v], [2, 0x800], [2, 0], [2, heure], [2, jour], [4, crc], [4, t], [4, t], [2, nom.length]];
+    put(oct([[4, 0x04034B50]].concat(commun(gros ? 45 : 20), [[2, gros ? 20 : 0]]))); put(nom);
+    if(gros) put(oct([[2, 1], [2, 16], [8, n], [8, n]]));
+    put(e.blob);
+    const plus = (gros ? [[8, n], [8, n]] : []).concat(loin ? [[8, debut]] : []), v = plus.length ? 45 : 20;
+    index.push(oct([[4, 0x02014B50], [2, v]].concat(commun(v), [[2, plus.length ? 4 + plus.length*8 : 0], [2, 0], [2, 0], [2, 0], [4, 0], [4, loin ? 0xFFFFFFFF : debut]])), nom);
+    if(plus.length) index.push(oct([[2, 1], [2, plus.length*8]].concat(plus)));
+  }
+  const a = pos, nb = entrees.length; index.forEach(put);
+  const t = pos - a, z = pos, g = a >= MAX || t >= MAX || nb >= 0xFFFF;
+  if(g) put(oct([[4, 0x06064B50], [8, 44], [2, 45], [2, 45], [4, 0], [4, 0], [8, nb], [8, nb], [8, t], [8, a], [4, 0x07064B50], [4, 0], [8, z], [4, 1]]));
+  put(oct([[4, 0x06054B50], [2, 0], [2, 0], [2, g ? 0xFFFF : nb], [2, g ? 0xFFFF : nb], [4, g ? 0xFFFFFFFF : t], [4, g ? 0xFFFFFFFF : a], [2, 0]]));
+  return new Blob(parts, {type:"application/zip"});
+}
 async function cutWrite(dir, name, blob, tick){
   const w = await (await dir.getFileHandle(name, {create:true})).createWritable(), STEP = 16*1048576;
   try {
@@ -5203,10 +5241,10 @@ async function cutWrite(dir, name, blob, tick){
   }
 }
 async function cutRun(spec){
-  let dir = S.dirHandle || null;
+  let dir = S.dirHandle || null, refus = "";
   if(!dir && canDir){
     try { dir = await window.showDirectoryPicker({id:"esam-decoupe", mode:"readwrite"}); }
-    catch(e){ if(e && e.name === "AbortError") return; dir = null; }
+    catch(e){ if(e && e.name === "AbortError") return; dir = null; refus = ` Le navigateur n'a pas pu ouvrir de dossier (${errMsg(e)}).`; }
   }
   if(dir && dir.requestPermission && (await dir.queryPermission({mode:"readwrite"})) !== "granted" && (await dir.requestPermission({mode:"readwrite"})) !== "granted") throw new Error("autorisation refusée");
   const outs = [];
@@ -5217,13 +5255,27 @@ async function cutRun(spec){
     if(spec.srt && x.r.srt) outs.push({name:x.r.srt.out, piste:piste, sous:sous, blob:new Blob([x.r.srt.txt], {type:"text/plain"})});
   });
   const total = outs.reduce((t, o) => t + o.blob.size, 0), nf = x => `${x} fichier${x > 1 ? "s" : ""}`;
-  const files = dir && spec.pistes ? [...new Set(outs.map(o => o.sous))].map(s => { const xs = outs.filter(o => o.sous === s); return {name:`${s} : ${nf(xs.length)} (${fmtSize(xs.reduce((t, o) => t + o.blob.size, 0))})`}; })
+  const files = spec.pistes && (dir || outs.length > 1) ? [...new Set(outs.map(o => o.sous))].map(s => { const xs = outs.filter(o => o.sous === s); return {name:`${s} : ${nf(xs.length)} (${fmtSize(xs.reduce((t, o) => t + o.blob.size, 0))})`}; })
     : outs.map(o => ({name:`${o.name} (${fmtSize(o.blob.size)})`}));
-  CUT.outs = outs;
   if(!dir){
-    jobDone({title:CUT_TITLE, files:files, where:`${outs.length} fichier${outs.length > 1 ? "s" : ""}, ${fmtSize(total)}`, onBack:cutBack, onSave:cutSaveAll,
-      saveLabel:outs.length > 1 ? `Enregistrer les ${outs.length} fichiers` : "Enregistrer le fichier",
-      info:`Découpe prête, sans réencodage. ${cutMetaTxt(spec.meta)} Gardez cette page ouverte jusqu'à la fin des enregistrements.`});
+    let o = outs[0]; const zip = outs.length > 1;
+    if(zip){
+      jobRun(LOCAL_RUN_MSG, 0, 0, CUT_TITLE); CMP.running = true; CMP.cancel = false; let lu = 0;
+      try {
+        o = {name:`${spec.nom}.zip`, blob:await zipBlob(outs.map(x => ({chemin:`${spec.nom}/${x.sous ? `${x.sous}/` : ""}${x.name}`, blob:x.blob})), n => {
+          if(CMP.cancel) throw CUT_STOP;
+          lu += n; const fr = lu/Math.max(1, total); jobProgress(fr, `Préparation de l'archive (${Math.round(fr*100)} %)`); })};
+      } catch(e){
+        CMP.running = false;
+        if(e === CUT_STOP){ CMP.cancel = false; cutBack(); toast("Découpe annulée."); return; }
+        throw e;
+      }
+      CMP.running = false;
+    }
+    CUT.outs = [o];
+    jobDone({title:CUT_TITLE, files:files, where:zip ? `${o.name}, ${nf(outs.length)}, ${fmtSize(o.blob.size)}` : `1 fichier, ${fmtSize(total)}`, onBack:cutBack, onSave:cutSaveAll,
+      saveLabel:zip ? "Enregistrer l'archive .zip" : "Enregistrer le fichier",
+      info:`Découpe prête, sans réencodage. ${cutMetaTxt(spec.meta)}${refus}${zip ? " Une fois l'archive enregistrée, extrayez-la : elle contient un seul dossier." : ""} Gardez cette page ouverte jusqu'à la fin de l'enregistrement.`});
     return;
   }
   const sub = await dir.getDirectoryHandle(spec.nom, {create:true}), t0 = performance.now();
@@ -5245,9 +5297,8 @@ async function cutRun(spec){
   toast("Rushs découpés.");
 }
 async function cutSaveAll(){
-  const outs = CUT.outs || [];
-  for(let i=0;i<outs.length;i++){ if(!(await saveFile(outs[i].name, outs[i].blob))) return; if(i + 1 < outs.length) await new Promise(r => { setTimeout(r, 800); }); }
-  toast(outs.length > 1 ? "Fichiers enregistrés." : "Fichier enregistré.");
+  const o = CUT.outs && CUT.outs[0];          // un seul fichier : le rush découpé, ou l'archive
+  if(o && await saveFile(o.name, o.blob)) toast("Enregistrement lancé.");
 }
 
 /* calcul dans le navigateur : avertissement avant de quitter la page et écran maintenu allumé (Wake Lock) tant qu'il tourne */
@@ -8744,6 +8795,8 @@ window.ESAM_TEST.cut = {name:(n, d) => cutName(n, d), srt:(t, a, b) => srtCut(t,
     for(let i=0;i<out.length;i+=32768) str += String.fromCharCode.apply(null, out.subarray(i, i + 32768));
     return {b64:btoa(str), debut:k.debut, fin:k.fin, taille:k.taille, pistes:k.pistes};
   },
+  // archive : textes [[chemin, texte]], seuil Zip64 abaissé pour l'essai
+  zip:async (xs, max) => { const u = new Uint8Array(await (await zipBlob(xs.map(x => ({chemin:x[0], blob:new Blob([x[1]])})), null, max)).arrayBuffer()); let s = ""; for(let i=0;i<u.length;i+=32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); },
   etat:() => ({fenetre:cutWindow(), periodes:cutSpans(), dossier:cutFolder(cutSpans()), total:CUT.plan ? cutTotal(cutSel()) : null,
     fichiers:cutSel().map(x => ({nom:x.f.c.name, sortie:x.r.out, debut:x.r.debut, fin:x.r.fin, taille:x.r.size, srt:x.r.srt ? {sortie:x.r.srt.out, taille:x.r.srt.size} : null}))})};
 /* index en tête, titre et chapitres d'une vidéo produite (octets en base64) */
