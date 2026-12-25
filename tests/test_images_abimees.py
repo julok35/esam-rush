@@ -7,6 +7,8 @@ Un rush H.264 de 20 s est abîmé à différents endroits, puis le passage de 5 
 - image abîmée après la fin du passage : l'extrait est complet, rien n'est signalé ;
 - image abîmée dans le passage : le calcul aboutit et le résultat dit ce qui a été sauté ;
 - décodeur du navigateur en panne : les images viennent du lecteur vidéo, à la bonne place et dans le bon sens (téléphone en portrait) ;
+- décodeur en panne au milieu du passage : les images du lecteur vidéo se mêlent aux images directes sans changer de teinte ;
+- passage flouté : le flou est toujours dans l'extrait (les images directes ne servent que sans retouche) ;
 - rien de lisible : message clair, avec le fichier et l'endroit.
 """
 import asyncio, re, subprocess, sys, tempfile
@@ -18,8 +20,10 @@ NOM = "DJI_20260912143005_0002_S.MP4"
 # panne : tout décodeur s'arrête dès la première image ; muet : le lecteur vidéo de secours échoue aussi
 PANNE = """(() => { const O = VideoDecoder; window.VideoDecoder = class extends O {
     constructor(o){ super(o); this.ko = o.error; }
-    decode(){ if(!window.PANNE) return super.decode(...arguments); if(this.state === "closed") throw new DOMException("closed", "InvalidStateError"); this.close(); setTimeout(() => this.ko(new DOMException("panne simulée", "EncodingError"))); }
+    decode(c){ if(!window.PANNE || c.timestamp < window.PANNE*1e6) return super.decode(...arguments); if(this.state === "closed") throw new DOMException("closed", "InvalidStateError"); this.close(); setTimeout(() => this.ko(new DOMException("panne simulée", "EncodingError"))); }
     flush(){ return window.PANNE ? Promise.reject(new DOMException("panne simulée", "EncodingError")) : super.flush(); } };
+  // DROIT : l'encodeur a reçu des images du rush, et non du canevas
+  window.DROIT = false; const E = VideoEncoder.prototype, e0 = E.encode; E.encode = function(f, o){ if(f.format === "I420" || f.format === "NV12") window.DROIT = true; return e0.call(this, f, o); };
   const c = document.createElement.bind(document); document.createElement = (n, ...a) => { const e = c(n, ...a);
     if(n === "video" && window.MUET) setTimeout(() => e.dispatchEvent(new Event("error"))); return e; }; })()"""
 
@@ -35,11 +39,16 @@ def abimer(src, out, image):
     b = bytearray(src.read_bytes()); pk = outils.sonde(src, "-select_streams", "v", "-show_packets")["packets"][image]
     a, n = int(pk["pos"]), int(pk["size"]); b[a:a + n] = bytes(n); out.write_bytes(b)
 
-async def extrait(b, url, tmp, cas, video, panne=False, muet=False):
+async def extrait(b, url, tmp, cas, video, panne=0, muet=False, flou=False, droit=True):
     d = tmp / cas; d.mkdir(); f = d / NOM; f.write_bytes(video.read_bytes())
     ctx = await b.new_context(viewport={"width": 1400, "height": 900}); erreurs = []; pg = await outils.page(ctx, url, erreurs, dossier=False)
     await pg.evaluate(PANNE); await pg.set_input_files("#fileIn", str(f)); await pg.wait_for_selector("#view:not([hidden])", timeout=30000); await pg.wait_for_timeout(1000)
     await outils.marquer(pg, 5, 9)
+    if flou:      # flou au centre de l'image, posé dans l'état gardé par le navigateur, puis même vidéo rouverte
+        await pg.wait_for_timeout(1500)
+        await pg.evaluate("""() => Object.keys(localStorage).filter(k => k.indexOf("esam-derush:") === 0).forEach(k => { const d = JSON.parse(localStorage.getItem(k));
+          d.markers.forEach(m => { m.fx = {flous:[{id:"z1", cam:"S", forme:"rect", mode:"pixel", s:0.6, ar:1.5, keys:[{t:5, x:0.5, y:0.5}]}], formes:[], vits:[], couleurs:[]}; }); localStorage.setItem(k, JSON.stringify(d)); })""")
+        await pg.reload(); await pg.evaluate(PANNE); await pg.set_input_files("#fileIn", str(f)); await pg.wait_for_selector("#view:not([hidden])", timeout=30000); await pg.wait_for_timeout(1000)
     await pg.click("#tabSum"); await pg.click("#cmpOpen"); await pg.wait_for_timeout(300); await pg.click('#cmpHab [data-k="1"]')
     await pg.evaluate("([p, m]) => { window.PANNE = p; window.MUET = m; }", [panne, muet])
     await pg.click("#cmpGo"); await pg.wait_for_selector("#cmpDone:not([hidden])", timeout=60000)
@@ -47,7 +56,7 @@ async def extrait(b, url, tmp, cas, video, panne=False, muet=False):
     if not info.startswith("["):
         async with pg.expect_download() as dl: await pg.click("#cmpSave")
         out = d / "sortie.mp4"; await (await dl.value).save_as(str(out)); outils.lisible(out)
-    assert not erreurs, (cas, erreurs)
+    assert not erreurs and (await pg.evaluate("DROIT")) == droit, (cas, erreurs)
     await ctx.close(); return info, out
 
 def ressemble(src, out):
@@ -64,15 +73,17 @@ async def tests(tmp):
     url, srv = outils.servir(tmp)
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        r = dict(zip(("intact", "adresses", "apres", "milieu", "cle", "secours", "portrait", "rien"), await asyncio.gather(
+        r = dict(zip(("intact", "adresses", "apres", "milieu", "cle", "secours", "portrait", "rien", "relais", "flou"), await asyncio.gather(
             extrait(b, url, tmp, "intact", ok), extrait(b, url, tmp, "d_adresses", v["adresses"]), extrait(b, url, tmp, "d_apres", v["apres"]), extrait(b, url, tmp, "d_milieu", v["milieu"]), extrait(b, url, tmp, "d_cle", v["cle"]),
-            extrait(b, url, tmp, "secours", ok, panne=True), extrait(b, url, tmp, "portrait", tel, panne=True), extrait(b, url, tmp, "rien", ok, panne=True, muet=True))))
+            extrait(b, url, tmp, "secours", ok, panne=0.001, droit=False), extrait(b, url, tmp, "portrait", tel, panne=0.001, droit=False), extrait(b, url, tmp, "rien", ok, panne=0.001, muet=True, droit=False),
+            extrait(b, url, tmp, "relais", ok, panne=6.5), extrait(b, url, tmp, "flou", ok, flou=True, droit=False))))
         await b.close()
     srv.shutdown()
-    for cas in ("intact", "adresses", "apres", "secours", "portrait"):
+    for cas in ("intact", "adresses", "apres", "secours", "portrait", "relais"):
         info, out = r[cas]; assert out and "abîmées" not in info, (cas, info)
         assert abs(outils.duree(out) - 4) < 0.05, (cas, outils.duree(out))
         q = ressemble(tel if cas == "portrait" else ok, out); print(f"{cas} : PSNR minimal {q} dB"); assert q > 25, (cas, q)
+    q = ressemble(ok, r["flou"][1]); print(f"flou : PSNR minimal {q} dB"); assert q < 25, "le flou manque dans l'extrait"
     for cas, reste in (("milieu", 3.33), ("cle", 3)):      # images 200 (6,67 s) et 180 (6 s) : reprise à l'image clé suivante, 8 s
         info, out = r[cas]; assert out and f"Images abîmées sautées dans {NOM}" in info, (cas, info)
         assert 1.9 < outils.duree(out) <= reste, (cas, outils.duree(out))
