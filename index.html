@@ -236,6 +236,13 @@ textarea.field{min-height:70px;resize:vertical}
 .inwin.new .iwb{flex:1 1 auto}
 /* « Autre... » reste à portée, au bord droit, quand les noms défilent dessous */
 .inwin .iwmore{position:sticky;right:0;background:var(--bg);box-shadow:-10px 0 8px -2px var(--clip),8px 0 0 var(--clip)}
+.inwin .iwmore svg{display:none}
+/* téléphone, tablette : trois points à la place du mot, pour couvrir moins de noms */
+@media (max-width:1099px){
+  .inwin .iwmore{width:var(--tap);padding:0;box-shadow:-6px 0 6px -2px var(--clip),8px 0 0 var(--clip)}
+  .inwin .iwmore span{display:none}
+  .inwin .iwmore svg{display:block}
+}
 .inwin .btn{min-height:44px;padding:4px 12px;font-size:13px;border-width:1.5px}
 /* « ce qu'on voit » : le champ prend la place des boutons, le bandeau garde sa hauteur */
 .inwin.desc{background:var(--clip);color:var(--ink)}
@@ -1262,7 +1269,7 @@ dialog.sheet{border:var(--dlgedge);box-shadow:var(--dlgshadow)}
       <li><b>Début</b> puis <b>Fin</b> posent un passage, <b>Repère</b> marque un instant.</li>
       <li>Juste après, touchez son nom dans le bandeau sous les boutons, sans arrêter la lecture.</li>
       <li><b>Ce qu'on voit</b>, dans le même bandeau, ouvre un champ pour décrire le plan sans arrêter la lecture (<kbd>Entrée</kbd> pour finir, <kbd>Échap</kbd> pour annuler). Il revient quand la lecture passe dans un passage ou juste à côté ; sur PC, il est aussi sous chaque marqueur, dans la colonne de droite.</li>
-      <li><b>Autre...</b>, ou le numéro du marqueur sur les pistes, ouvre la fiche complète : sensibilité, caméra, intérêt, puis moment, nom, ce qu'on voit, thèmes, carton et commentaire, repliés avec leur état à droite.</li>
+      <li><b>Autre...</b> (« ... » sur téléphone), ou le numéro du marqueur sur les pistes, ouvre la fiche complète : sensibilité, caméra, intérêt, puis moment, nom, ce qu'on voit, thèmes, carton et commentaire, repliés avec leur état à droite.</li>
       <li>La fiche s'enregistre en se fermant (<b>Terminé</b>, <kbd>Échap</kbd> ou un appui à côté). <b>Annuler</b>, dans le message qui suit, la remet comme avant.</li>
       <li>Sur les pistes, glissez les bords d'un passage pour ajuster son début ou sa fin. Pincez à deux doigts pour zoomer, ou touchez <b>+</b> et <b>-</b> au-dessus des noms de pistes.</li>
       <li>Les périodes sans image sur aucune piste (plus de 20 s) sont repliées en une bande hachurée ; chaque séquence d'images porte son heure de début en gras sur la règle. La lecture, <b>-5 s</b> et <b>+5 s</b> sautent par-dessus. <b>Replier les temps morts</b>, sous les noms de pistes, rétablit l'échelle réelle.</li>
@@ -2582,7 +2589,7 @@ function renderInWin(){
     else {
       key = `new:${fresh.id}:${fresh.desc || ""}`; txt = `Nommer le ${kn} ${n0}`; sub = fresh.to != null ? `${clockAbs(fresh.at)}, ${len(fresh.to - fresh.at)}` : clockAbs(fresh.at);
       btns = PRESET_MAIN.map(p => `<button type="button" class="chip" data-wa="name" data-id="${fresh.id}" data-v="${esc(p)}">${esc(p)}</button>`).join("")
-        + descBtn(fresh) + `<button type="button" class="btn small ghost iwmore" data-wa="edit" data-id="${fresh.id}">Autre...</button>`;
+        + descBtn(fresh) + `<button type="button" class="btn small ghost iwmore" data-wa="edit" data-id="${fresh.id}" aria-label="Autre nom, fiche complète" title="Autre nom, fiche complète"><span>Autre...</span><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 10a2 2 0 110 4 2 2 0 010-4zm7 0a2 2 0 110 4 2 2 0 010-4zm7 0a2 2 0 110 4 2 2 0 010-4z" fill="currentColor"/></svg></button>`;
     }
   } else if(w.cur){
     const m = w.cur.m, n = w.cur.i + 1;
