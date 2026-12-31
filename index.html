@@ -546,6 +546,7 @@ dialog.sheet::backdrop{background:var(--veil)}
 .stag::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--yellow);border:1.5px solid var(--onblue);margin-right:5px;vertical-align:-1px}
 .senswarn{background:var(--paleyellow);color:var(--ink);border-radius:10px;padding:8px 12px;font-size:13px;font-weight:600;margin:10px 0 0}
 .senswarn b{display:block;font-weight:700}
+#cmpSensW{margin:0 0 14px}      /* avant la liste : vu avant de lancer, même sur un téléphone couché */
 #cmpTitle:focus{outline:none}
 #cmpResult{max-height:52vh;max-height:52dvh;object-fit:contain}
 .cmpfile{font-size:14px;font-weight:600;margin:10px 0 0;overflow-wrap:anywhere}
@@ -723,6 +724,8 @@ body.onreel main{flex:1;min-height:0;display:flex;flex-direction:column}
 .rsel b{font-size:16px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rselb{display:flex;gap:8px;flex:none}
 .rbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.rbtns.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.rbtns.duo>:last-child:nth-child(odd){grid-column:1 / -1}
 .rbig{width:100%;margin-top:10px}
 /* deux réglages côte à côte (taille et largeur) */
 .rduo{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
@@ -986,7 +989,7 @@ dialog.sheet{border:var(--dlgedge);box-shadow:var(--dlgshadow)}
   </section>
 
   <div class="mission" id="mission" hidden>
-    <input class="mname" id="mName" placeholder="Nommer l'intervention" autocomplete="off" aria-label="Nom de l'intervention">
+    <input class="mname" id="mName" placeholder="Nommer l'intervention" autocomplete="off" enterkeyhint="done" aria-label="Nom de l'intervention">
     <div class="mmeta" id="mMeta"></div>
     <div class="mline"><div class="durs" id="durs" role="group" aria-label="Durées"></div><button type="button" class="msave" id="mSave" hidden></button></div>
   </div>
@@ -1345,8 +1348,8 @@ dialog.sheet{border:var(--dlgedge);box-shadow:var(--dlgshadow)}
   <div class="sheetin">
     <h3 id="cmpTitle" tabindex="-1">Vidéo compilée</h3>
     <div id="cmpSetup">
-      <p style="margin:0 0 12px;font-size:14px" id="cmpLead"></p>
-      <div class="grp"><span class="lbl">Habillage</span><div class="chips" id="cmpHab"></div></div>
+      <div class="grp"><span class="lbl">Habillage</span><div class="chips" id="cmpHab"></div><p class="warn" style="margin:6px 0 0" id="cmpLead">Les retouches des passages sont gardées.</p></div>
+      <div class="senswarn" id="cmpSensW" hidden></div>
       <ul class="cmplist" id="cmpList"></ul>
       <div class="grp" id="cmpSepBox"><span class="lbl">Fichiers produits</span><div class="chips" id="cmpSep"></div></div>
       <details class="shmore" id="cmpOpts"><summary id="cmpOptsSum">Réglages</summary>
@@ -1356,7 +1359,6 @@ dialog.sheet{border:var(--dlgedge);box-shadow:var(--dlgshadow)}
       <div class="grp"><span class="lbl">Résolution</span><div id="cmpResInfo" style="font-size:14px"></div></div>
       <div class="grp"><span class="lbl">Calcul des images par</span><div class="chips" id="cmpSoft"></div><p class="warn" style="margin:6px 0 0">Si de petits blocs noirs apparaissent sur la vidéo, choisissez le processeur.</p></div>
       </details>
-      <div class="senswarn" id="cmpSensW" hidden></div>
       <p class="warn" id="cmpEst"></p>
       <div class="sheetbtns">
         <button type="button" class="btn ghost" id="cmpClose">Fermer</button>
@@ -2285,7 +2287,7 @@ function renderTimeline(){
 }
 /* taille de l'image : le cadre prend la forme de la vidéo affichée (--ar, vidéo de téléphone en portrait comprise) et la
    hauteur laissée par l'en-tête, le nom de l'intervention, les commandes et la règle avec les premières pistes (--stmax :
-   deux pistes sur téléphone, quatre sur PC). En paysage, l'image est seule dans sa colonne collante. */
+   deux pistes sur téléphone, quatre sur PC avec le bouton des temps morts). En paysage, l'image est seule dans sa colonne collante. */
 function fitStage(){
   const st = document.querySelector("#view .stage"); if(!st || $("view").hidden) return;
   if(v.videoWidth && v.videoHeight) st.style.setProperty("--ar", `${v.videoWidth} / ${v.videoHeight}`);
@@ -2297,7 +2299,8 @@ function fitStage(){
   const cn = $("codecNote"), top = $("view").offsetTop + (cn.hidden ? 0 : cn.offsetHeight + 20);
   const rest = $("player").offsetHeight - st.offsetHeight;          // commandes, Début Fin Repère, bandeau (téléphone et PC)
   const tracks = 44 + Math.min(S.tracks.length || 1, pc ? 4 : 2)*lh + 16;
-  st.style.setProperty("--stmax", `${Math.max(pc ? 240 : 160, Math.floor(H - top - rest - tracks))}px`);
+  const cut = $("tlCut"), foot = pc && !cut.hidden && S.tracks.length <= 4 ? cut.offsetHeight + 4 : 0;      // au-delà de quatre pistes, il faut défiler de toute façon
+  st.style.setProperty("--stmax", `${Math.max(pc ? 240 : 160, Math.floor(H - top - rest - tracks - foot))}px`);
 }
 let stripRaf = 0;
 function scheduleStrips(){ if(!stripRaf) stripRaf = requestAnimationFrame(drawStrips); scheduleMinis(); }
@@ -2699,6 +2702,7 @@ function renderComp(){
   renderMinis(pl);
 }
 $("mName").addEventListener("input", function(){ S.meta.intervention = clean(this.value); persist(); });
+$("mName").addEventListener("keydown", function(e){ if(e.key === "Enter" && !e.isComposing) this.blur(); });      // referme le clavier du téléphone
 function renderHeader(){
   renderMission();
   const n = S.clips.length, title = S.meta.intervention ? clean(S.meta.intervention) : "Intervention sans nom";
@@ -4245,12 +4249,11 @@ function renderCmpSetup(){
   const flou = sens.length > 0;
   if(hab){
     const sn = list.map((m, i) => !CMP.off[m.id] && planFor(m) && !m.preset && !clean(m.title || "") ? i + 1 : 0).filter(Boolean);
-    if(sn.length) sens.unshift(`${sn.length > 4 ? `${sn.length} passages` : sn.length > 1 ? `passages ${sn.slice(0, -1).join(", ")} et ${sn[sn.length - 1]}` : `passage ${sn[0]}`} sans nom : le carton affichera « à nommer »`);      // au-delà de quatre, le nombre : la liste juste au-dessus montre lesquels
+    if(sn.length) sens.unshift(`${sn.length > 4 ? `${sn.length} passages` : sn.length > 1 ? `passages ${sn.slice(0, -1).join(", ")} et ${sn[sn.length - 1]}` : `passage ${sn[0]}`} sans nom : le carton affichera « à nommer »`);      // au-delà de quatre, le nombre : la liste juste en dessous montre lesquels
     if(!clean(S.meta.intervention || "")) sens.unshift("intervention sans nom");
   }
   sensWarn($("cmpSensW"), sens, flou ? "« Retoucher » pose un flou qui suit le visage ou la plaque." : "");
-  $("cmpLead").textContent = hab ? "Les passages cochés s'enchaînent dans l'ordre, chacun précédé d'un carton (nom, heures, texte)."
-    : "Les passages cochés sortent bruts : ni carton, ni heure, ni logo, seulement leurs retouches.";
+  $("cmpLead").hidden = hab;
   chipRow($("cmpHab"), ["Cartons, heure et logo","Aucun : extraits bruts"], (t, i) => hab === !i);
   chipRow($("cmpSep"), ["Une seule vidéo","Un fichier par passage"], (t, i) => !!CMP.sep === !!i);
   $("cmpSepBox").hidden = hab;
@@ -4260,8 +4263,8 @@ function renderCmpSetup(){
   chipRow($("cmpClock"), ["Oui","Non"], (t, i) => CMP.clock === !i);
   chipRow($("cmpSoft"), ["La carte graphique (rapide)","Le processeur (plus lent)"], (t, i) => cmpSoft(od) === !!i);
   chipRow($("cmpFmt"), ["Horizontal 16:9","Vertical 9:16 (réseaux sociaux)"], (t, i) => CMP.fmt === (i ? "v" : "h"));
-  const pl = buildPlan(), what = pl.sep ? `${pl.items.length} fichiers, ${len(pl.total)} au total` : `vidéo d'environ ${len(pl.total)}`;
-  $("cmpEst").textContent = pl.items.length ? `${pl.items.length} passage${pl.items.length > 1 ? "s" : ""}, ${what}. La durée du calcul dépend de la puissance de l'appareil.` : "Aucun passage à compiler.";
+  const pl = buildPlan(), what = pl.sep ? `${pl.items.length} fichiers, ${len(pl.total)} au total` : `Vidéo d'environ ${len(pl.total)}`;
+  $("cmpEst").textContent = pl.items.length ? `${what}. Durée du calcul selon l'appareil.` : "Aucun passage à compiler.";
   $("cmpGo").disabled = !pl.items.length;
   $("cmpClock").parentNode.hidden = !hab;
   // réglages secondaires repliés : la ligne de résumé dit ce qui sera fait sans les ouvrir
@@ -4279,7 +4282,7 @@ function buildSrt(spans){
     n++; out.push(n, `${srtTime(sp.a)} --> ${srtTime(Math.max(sp.b, sp.a + 2))}`,
       `Passage ${sp.i+1}, ${label(sp.it.m)} :`, clean(sp.it.m.comment)+(who ? ` (${who})` : ""), "");
   });
-  return n ? {text:out.join("\n"), count:n} : null;
+  return n ? {text:out.join("\n")} : null;
 }
 /* ---------- dialogue de calcul (vidéo compilée, réel, story) ---------- */
 /* Trois vues dans #cmp : Setup (réglages de la compilation), Run (progression), Done (résultat ou erreur).
@@ -4674,7 +4677,7 @@ async function compileWith(pl, soft){
     if(CMP.url) URL.revokeObjectURL(CMP.url);
     CMP.url = URL.createObjectURL(outs[0].blob);
     const size = outs.reduce((t, o) => t + o.blob.size, 0);
-    CMP.info = `${sep ? `${outs.length} extraits, ${len(pl.total)} au total` : `${hab ? "Vidéo" : "Extraits"} de ${len(pl.total)}`}, ${W} x ${H}, ${enc0.label}${enc0.soft ? " sans la carte graphique" : ""}, ${(size/1048576).toFixed(0)} Mo, ${sep ? "calculés" : hab ? "calculée" : "calculés"} ${enDuree((performance.now()-t0)/1000)}.${pl.skipped ? ` ${pl.skipped} marqueur(s) sans image ignoré(s).` : ""}${perduTxt()}${CMP.srt ? ` ${CMP.srt.count} commentaire(s) interne(s) dans un fichier de sous-titres à part.` : ""}${CMP.chap ? ` ${chaps.length} chapitres, dont la liste est dans un fichier à part.` : ""}${sep ? " L'aperçu montre le premier extrait." : ""}`;
+    CMP.info = `${[sep ? `${outs.length} extraits, ${len(pl.total)} au total` : `${hab ? "Vidéo" : "Extraits"} de ${len(pl.total)}`, `${W} x ${H}`, `${enc0.label}${enc0.soft ? " sans la carte graphique" : ""}`, `${(size/1048576).toFixed(0)} Mo`].join(" · ")}.${pl.skipped ? ` ${pl.skipped} marqueur(s) sans image ignoré(s).` : ""}${perduTxt()}${sep ? " L'aperçu montre le premier extrait." : ""}`;
     jobDone(cmpDoneOpts());
     if(S.dirHandle){ saveToDir().catch(e => { toastErr(`Enregistrement dans le dossier impossible : ${errMsg(e)}. « Enregistrer » télécharge la vidéo.`); }); }
     toast(hab ? "Vidéo compilée prête." : "Extraits prêts.");
@@ -6759,7 +6762,7 @@ function rCadreCtl(it){
 function rVitCtl(it, m){
   const t = clamp(REEL.t, it.a, it.z), cur = fxVitAt(m, t), vs = fxGet(m).vits.filter(p => p.t < it.z - 0.05 && p.t > it.a - 0.05);
   const at = t <= it.a + 0.3 ? "du début" : `de ${ms(t - it.a)}`;
-  return `<div class="grp"><span class="lbl">Toute la séquence, dans le réel seulement</span><div class="chips">${RSPEEDS.map(v => `<button type="button" class="chip" data-rvit="${v}" aria-pressed="${(it.vit||1) === v}"${v > 1 ? ` aria-label="Accéléré x${v}"` : ' aria-label="Vitesse normale"'}>x${v}</button>`).join("")}</div></div><div class="grp"><span class="lbl">À partir <span id="rVitT">${at}</span>, dans toutes les vidéos</span><div class="chips">${FX_SPEEDS.map(v => `<button type="button" class="chip" data-rfxvit="${v}" aria-pressed="${cur === v}"${v === 1 ? ' aria-label="Vitesse normale"' : ''}>x${String(v).replace(".", ",")}</button>`).join("")}</div><p class="hint">${vs.length ? `Changements : ${esc(vs.map(p => `${p.t <= it.a + 0.3 ? "début" : ms(p.t - it.a)} ${fxVitLbl(p.v).toLowerCase()}`).join(" ; "))}.` : "Placez la lecture là où la vitesse change, puis choisissez : le choix vaut jusqu'au changement suivant."}</p>${vs.length ? '<div class="rbtns"><button type="button" class="btn small ghost" data-rfxvit="clear">Vitesse normale partout</button></div>' : ""}</div>`;
+  return `<div class="grp"><span class="lbl">Toute la séquence, dans le réel seulement</span><div class="chips">${RSPEEDS.map(v => `<button type="button" class="chip" data-rvit="${v}" aria-pressed="${(it.vit||1) === v}"${v > 1 ? ` aria-label="Accéléré x${v}"` : ' aria-label="Vitesse normale"'}>x${v}</button>`).join("")}</div></div><div class="grp"><span class="lbl">À partir <span id="rVitT">${at}</span>, dans toutes les vidéos</span><div class="chips">${FX_SPEEDS.map(v => `<button type="button" class="chip" data-rfxvit="${v}" aria-pressed="${cur === v}"${v === 1 ? ' aria-label="Vitesse normale"' : ''}>x${String(v).replace(".", ",")}</button>`).join("")}</div><p class="hint">${vs.length ? `Changements : ${esc(vs.map(p => `${p.t <= it.a + 0.3 ? "début" : ms(p.t - it.a)} ${fxVitLbl(p.v).toLowerCase()}`).join(" ; "))}.` : "Placez d'abord la lecture à l'instant du changement."}</p>${vs.length ? '<div class="rbtns"><button type="button" class="btn small ghost" data-rfxvit="clear">Vitesse normale partout</button></div>' : ""}</div>`;
 }
 /* photo : durée à l'écran et zoom lent */
 function rDurCtl(it){
@@ -6768,7 +6771,7 @@ function rDurCtl(it){
 /* couleurs de la caméra de la séquence (mêmes réglages que dans les retouches, aperçu sur l'image du réel) */
 function rColCtl(m, tr){
   const c = fxColOf(m, tr.lens) || {}, on = fxColOn(c);
-  return `<div class="grp"><div class="rbtns" style="margin-top:0"><button type="button" class="btn small ghost" data-rcolact="auto"${REEL.colBusy ? " disabled" : ""} title="Étire les niveaux mesurés sur cinq images du passage">${REEL.colBusy ? "Mesure en cours..." : "Automatique"}</button><button type="button" class="btn small ghost" data-rcolact="neige" title="Ombres relevées, blancs gardés, un peu plus chaud">Neige / contre-jour</button><button type="button" class="btn small ghost" data-rcolact="zero"${on ? "" : " disabled"}>Remettre à zéro</button></div></div><div class="rduo">${FX_COLUI.map(q => fxRangeCtl(`rCol_${q[0]}`, q[1].split(" ")[0], Math.round(+c[q[0]] || 0), "", -100, 100, 5).replace("<input", `<input data-rcolk="${q[0]}"`).replace(/(id="rCol_\w+V">)[^<]*/, (x, a) => a + fxColNum(c[q[0]]))).join("")}</div><div class="rbtns"><button type="button" class="btn small ghost" data-rcolact="tous">Appliquer à tous les passages</button></div><p class="hint">${esc(tr.name)} dans ce passage : vaut aussi pour la vidéo compilée et les extraits.</p>`;
+  return `<div class="grp"><div class="rbtns duo" style="margin-top:0"><button type="button" class="btn small ghost" data-rcolact="auto"${REEL.colBusy ? " disabled" : ""} title="Étire les niveaux mesurés sur cinq images du passage">${REEL.colBusy ? "Mesure en cours..." : "Automatique"}</button><button type="button" class="btn small ghost" data-rcolact="neige" title="Ombres relevées, blancs gardés, un peu plus chaud">Neige / contre-jour</button><button type="button" class="btn small ghost" data-rcolact="zero"${on ? "" : " disabled"}>Remettre à zéro</button></div></div><div class="rduo">${FX_COLUI.map(q => fxRangeCtl(`rCol_${q[0]}`, q[1].split(" ")[0], Math.round(+c[q[0]] || 0), "", -100, 100, 5).replace("<input", `<input data-rcolk="${q[0]}"`).replace(/(id="rCol_\w+V">)[^<]*/, (x, a) => a + fxColNum(c[q[0]]))).join("")}</div><div class="rbtns"><button type="button" class="btn small ghost" data-rcolact="tous">Appliquer à tous les passages</button></div><p class="hint">${esc(tr.name)} dans ce passage : vaut aussi pour la vidéo compilée et les extraits.</p>`;
 }
 /* séquence concernée, en tête des réglages : rang, nom, plage et rappel de sensibilité */
 function rWho(it){
@@ -6821,7 +6824,7 @@ function rElemsCtl(it){
   // éléments du réel visibles dans cette séquence, et ceux tombés après la fin du réel (à retirer ou à avancer)
   r.elems.forEach(el => { if(!sg || el.a >= pl.clips - 0.05 || (el.a < sg.out0 + sg.dur && (!el.d || el.a + el.d > sg.out0))) keys.push([`el:${el.id}`, `${rElName(el)}${el.a >= pl.clips - 0.05 ? " (après la fin)" : ""}`]); });
   const A = REEL.aim, B = (k, ic, l) => `<button type="button" class="btn small" data-radd-el="${k}" aria-pressed="${!!A && !A.o && A.kind === k}">${RICO[ic]}${l}</button>`;
-  return `<div class="grp"><div class="rpal">${B("fleche", "fleche", "Flèche")}${B("cercle", "cercle", "Cercle")}${B("flou", "flou", "Flou")}${B("texte", "texte", "Texte")}${B("cadre", "cadref", "Cadre")}</div>${keys.length ? `<div class="chips relems" style="margin-top:10px" role="group" aria-label="Posés sur cette séquence">${keys.map(x => `<button type="button" class="chip" data-rpick="${esc(x[0])}">${esc(x[1].length > 34 ? `${x[1].slice(0, 32)}...` : x[1])}</button>`).join("")}</div>` : `<p class="hint">${it.photo ? "Choisissez, puis touchez l'endroit sur la photo." : "Flèche, cercle, flou : choisissez, puis touchez l'animal ; l'élément le suit tout seul."}</p>`}</div>${rTextCtl(it)}`;
+  return `<div class="grp"><div class="rpal">${B("fleche", "fleche", "Flèche")}${B("cercle", "cercle", "Cercle")}${B("flou", "flou", "Flou")}${B("texte", "texte", "Texte")}${B("cadre", "cadref", "Cadre")}</div>${keys.length ? `<div class="chips relems" style="margin-top:10px" role="group" aria-label="Posés sur cette séquence">${keys.map(x => `<button type="button" class="chip" data-rpick="${esc(x[0])}">${esc(x[1].length > 34 ? `${x[1].slice(0, 32)}...` : x[1])}</button>`).join("")}</div>` : `<p class="hint">${it.photo ? "Choisissez, puis touchez l'endroit sur la photo." : "Flèche, cercle, flou : touchez l'animal, l'élément le suit."}</p>`}</div>${rTextCtl(it)}`;
 }
 /* gabarit du format en cours (Habillage) */
 function renderGab(){
@@ -7645,7 +7648,7 @@ async function runReel(story){
     aenc0 = await pickAudio();
     if(aenc0){ jobProgress(0, "Préparation de la musique"); pcm = await rMusicPcm(pl.total, pl.r.musDebut || 0); }
   }
-  const outs = [], t0 = performance.now();
+  const outs = [];
   try {
     for(let ci=0; ci<n && !CMP.cancel; ci++){
       let blob;
@@ -7665,7 +7668,7 @@ async function runReel(story){
   const size = outs.reduce((t, o) => t + o.blob.size, 0);
   const sw = rSensLines();
   jobDone({url:REEL.url, onSave:rSaveAll, onBack:jobClose, saveLabel:n > 1 ? `Enregistrer les ${n} vidéos` : "Enregistrer la vidéo", files:outs.map(o => ({name:o.name})), where:n > 1 ? `${n} fichiers` : "Nom du fichier",
-    info:`${n > 1 ? `${n} vidéos de story` : rWhat(story)} : ${len(pl.total)}, ${RW} x ${RH}, ${enc0.label}${enc0.soft ? " sans la carte graphique" : ""}${pcm ? `, musique en ${aenc0.label}` : pl.r.musique && !REEL.music ? `, sans son (musique « ${pl.r.musique.nom} » à choisir à nouveau sur cet appareil)` : ", sans son"}, ${(size/1048576).toFixed(0)} Mo, calculé ${enDuree((performance.now() - t0)/1000)}.${perduTxt()}${sw.length ? ` Rappel : ${sw.join(" ; ")}.` : ""}${n > 1 ? " L'aperçu montre le premier morceau." : ""}${REEL.music && !aenc0 ? " Ce navigateur ne sait pas encoder le son : vidéo sans musique." : ""}${pcm && aenc0.mux === "opus" ? " Son en Opus : si Instagram refuse le fichier, refaites le calcul avec Chrome ou Edge sous Windows ou macOS." : ""}`});
+    info:`${[`${n > 1 ? `${n} vidéos de story` : rWhat(story)} de ${len(pl.total)}`, `${RW} x ${RH}`, `${enc0.label}${enc0.soft ? " sans la carte graphique" : ""}`, pcm ? `musique en ${aenc0.label}` : pl.r.musique && !REEL.music ? `sans son (musique « ${pl.r.musique.nom} » à choisir à nouveau sur cet appareil)` : "sans son", `${(size/1048576).toFixed(0)} Mo`].join(" · ")}.${perduTxt()}${sw.length ? ` Rappel : ${sw.join(" ; ")}.` : ""}${n > 1 ? " L'aperçu montre le premier morceau." : ""}${REEL.music && !aenc0 ? " Ce navigateur ne sait pas encoder le son : vidéo sans musique." : ""}${pcm && aenc0.mux === "opus" ? " Son en Opus : si Instagram refuse le fichier, refaites le calcul avec Chrome ou Edge sous Windows ou macOS." : ""}`});
   if(S.dirHandle){ rSaveOuts().catch(e => { toastErr(`Enregistrement dans le dossier impossible : ${errMsg(e)}. « Enregistrer » télécharge la vidéo.`); }); }
   toast(story ? "Story prête." : pl.r.fmt === "reel" ? "Réel prêt." : "Vidéo LinkedIn prête.");
 }
@@ -8214,7 +8217,7 @@ function fxFollowOpt(o){ return Object.assign({vid:fv, after:() => { persist(); 
 function fxVitCtl(){
   const m = FX.m, rg = fxRange(), cur = fxVitAt(m, FX.t), vs = fxGet(m).vits;
   const lst = vs.map(p => `${fxRelT(p.t)} ${fxVitLbl(p.v).toLowerCase()}`).join(" ; ");
-  return `<div class="grp fxvit"><span class="lbl">Vitesse à partir de <span id="fxVitT">${fxRelT(FX.t)}</span></span><div class="chips">${FX_SPEEDS.map(s => `<button type="button" class="chip" data-fxvit="${s}" aria-pressed="${cur === s}"${s === 1 ? ' aria-label="Vitesse normale"' : ''}>x${String(s).replace(".", ",")}</button>`).join("")}</div><p class="hint">${vs.length ? `Changements : ${esc(lst)}. Ce passage dure ${len(fxOutDur(m, rg.a, rg.z))} dans la vidéo, au lieu de ${len(rg.z - rg.a)}.` : "La vitesse change à l'instant affiché ; au début du passage, elle vaut pour tout le passage."}</p>${vs.length ? '<div class="rbtns" style="margin-top:0"><button type="button" class="btn small ghost" data-fxvit="clear">Vitesse normale partout</button></div>' : ""}</div>`;
+  return `<div class="grp fxvit"><span class="lbl">Vitesse à partir de <span id="fxVitT">${fxRelT(FX.t)}</span></span><div class="chips">${FX_SPEEDS.map(s => `<button type="button" class="chip" data-fxvit="${s}" aria-pressed="${cur === s}"${s === 1 ? ' aria-label="Vitesse normale"' : ''}>x${String(s).replace(".", ",")}</button>`).join("")}</div><p class="hint">${vs.length ? `Changements : ${esc(lst)}. Ce passage dure ${len(fxOutDur(m, rg.a, rg.z))} dans la vidéo, au lieu de ${len(rg.z - rg.a)}.` : "Placez d'abord la lecture à l'instant du changement."}</p>${vs.length ? '<div class="rbtns" style="margin-top:0"><button type="button" class="btn small ghost" data-fxvit="clear">Vitesse normale partout</button></div>' : ""}</div>`;
 }
 /* couleurs de la caméra affichée : réglages de -100 à 100, préréglage, mesure automatique, copie vers les autres passages */
 const FX_COLUI = [["lum", "Luminosité"], ["con", "Contraste"], ["sat", "Saturation"], ["temp", "Température (froid à chaud)"]];
@@ -8228,7 +8231,7 @@ function fxColCtl(){
   let h = `<details class="grp fxcol" id="fxColBox"${FX.colOpen ? " open" : ""}><summary><span class="lbl">Couleurs</span> <span class="fxcolsum" id="fxColSum">${esc(fxColSum(c))}</span></summary>`;
   h += `<p class="hint">Pour ${esc(nm)} dans ce passage : vidéo compilée, extraits, réel, story et LinkedIn.${FX.colBusy ? " Mesure en cours..." : ""}</p>`;
   h += FX_COLUI.map(q => `<div class="fxcolrow"><label class="lbl" for="fxCol_${q[0]}">${q[1]} : <span id="fxColV_${q[0]}">${fxColNum(c[q[0]])}</span></label><input type="range" class="rrange" id="fxCol_${q[0]}" data-fxcolk="${q[0]}" min="-100" max="100" step="5" value="${Math.round(+c[q[0]] || 0)}"></div>`).join("");
-  h += `<div class="rbtns"><button type="button" class="btn small" data-fxcolact="auto"${FX.colBusy ? " disabled" : ""} title="Étire les niveaux mesurés sur cinq images du passage">Automatique</button><button type="button" class="btn small ghost" data-fxcolact="neige" title="Ombres relevées, blancs gardés, un peu plus chaud">Neige / contre-jour</button><button type="button" class="btn small ghost" data-fxcolact="zero"${on ? "" : " disabled"}>Remettre à zéro</button><button type="button" class="btn small ghost" data-fxcolact="orig" aria-pressed="${FX.colOff}"${on ? "" : " disabled"}>Voir l'original</button><button type="button" class="btn small ghost" data-fxcolact="tous">Appliquer à tous les passages</button></div></details>`;
+  h += `<div class="rbtns duo"><button type="button" class="btn small" data-fxcolact="auto"${FX.colBusy ? " disabled" : ""} title="Étire les niveaux mesurés sur cinq images du passage">Automatique</button><button type="button" class="btn small ghost" data-fxcolact="neige" title="Ombres relevées, blancs gardés, un peu plus chaud">Neige / contre-jour</button><button type="button" class="btn small ghost" data-fxcolact="zero"${on ? "" : " disabled"}>Remettre à zéro</button><button type="button" class="btn small ghost" data-fxcolact="orig" aria-pressed="${FX.colOff}"${on ? "" : " disabled"}>Voir l'original</button><button type="button" class="btn small ghost" data-fxcolact="tous">Appliquer à tous les passages</button></div></details>`;
   return h;
 }
 /* réglage k de la caméra lens du passage m ; une caméra revenue à zéro n'a plus d'entrée (image inchangée) */
@@ -8301,7 +8304,7 @@ function fxPanel(){
   const m = FX.m; if(!m) return;
   const objs = fxObjs(), x = fxSel(), rg = fxRange(), cams = S.tracks.filter(tr => tr.clips.some(c => c.ok && c.s < rg.z && c.e > rg.a)), A = FX.aim;
   const add = (k, l) => `<button type="button" class="btn small" data-fxadd="${k}" aria-pressed="${!!A && !A.o && A.kind === k}">${RICO[k]}${l}</button>`;
-  let h = `<div class="grp"><div class="rpal">${add("fleche", "Flèche")}${add("cercle", "Cercle")}${add("flou", "Flou")}</div>${objs.length ? `<div class="chips" style="margin-top:10px" role="group" aria-label="Posés sur l'image">${objs.map(y => `<button type="button" class="chip" data-fxsel="${y.o.id}" aria-pressed="${!!x && x.o === y.o}">${fxName(y)}</button>`).join("")}</div>` : '<p class="hint">Choisissez un outil, puis touchez l\'animal : l\'élément le suit dans toutes les vidéos du passage.</p>'}</div>`;
+  let h = `<div class="grp"><div class="rpal">${add("fleche", "Flèche")}${add("cercle", "Cercle")}${add("flou", "Flou")}</div>${objs.length ? `<div class="chips" style="margin-top:10px" role="group" aria-label="Posés sur l'image">${objs.map(y => `<button type="button" class="chip" data-fxsel="${y.o.id}" aria-pressed="${!!x && x.o === y.o}">${fxName(y)}</button>`).join("")}</div>` : '<p class="hint">Touchez ensuite l\'animal : suivi dans toutes les vidéos.</p>'}</div>`;
   if(x) h += `<div class="relsel">${fxHead(fxName(x), true)}${(x.k === "flou" ? fxFlouCtl : fxFormeCtl)(x.o, {p:"fx", m:m, lens:FX.lens, t:FX.t})}</div>`;
   if(cams.length > 1) h += `<div class="grp"><span class="lbl">Caméra retouchée</span><div class="chips">${cams.map(tr => `<button type="button" class="chip" data-fxcam="${esc(tr.lens)}" aria-pressed="${tr.lens === FX.lens}">${esc(tr.name)}</button>`).join("")}</div></div>`;
   h += fxVitCtl();
