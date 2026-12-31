@@ -151,7 +151,7 @@ textarea.field{min-height:70px;resize:vertical}
 
 /* ---------- mission (sous l'en-tête) ---------- */
 .mission{padding:10px 14px 8px;border-bottom:1px solid var(--line)}
-.mname{display:block;width:100%;border:0;background:transparent;color:var(--ink);font-family:Anton,Impact,sans-serif;font-size:28px;line-height:1.15;padding:2px 0;border-bottom:2px dashed transparent;border-radius:0}
+.mname{display:block;width:100%;text-overflow:ellipsis;border:0;background:transparent;color:var(--ink);font-family:Anton,Impact,sans-serif;font-size:28px;line-height:1.15;padding:2px 0;border-bottom:2px dashed transparent;border-radius:0}
 .mname:hover,.mname:placeholder-shown{border-bottom-color:var(--muted)}
 @media (hover:none){ .mname{border-bottom-color:var(--muted);border-bottom-width:1.5px;min-height:44px} }
 @media (hover:none) and (max-height:500px){ .mname{min-height:0} }      /* paysage : chaque ligne compte */
@@ -451,6 +451,10 @@ details.tracks summary{padding:12px 0;font-weight:600;cursor:pointer}
   #sum>.list,#sum>.emptylist{order:2}
   .sumaut,.sumfiche{order:3;margin:0 16px 12px}
   .sumfiche{margin-bottom:32px}
+}
+/* tablette, téléphone couché : deux plans de front, chacun comme sur un téléphone, au lieu d'un carton qui remplit l'écran */
+@media (min-width:700px) and (max-width:1099px){
+  #sum>.list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;align-items:start}
 }
 @media (min-width:1100px){
   #sum:not([hidden]){display:grid;grid-template-columns:340px minmax(0,1fr);align-items:start}
@@ -4241,7 +4245,7 @@ function renderCmpSetup(){
   const flou = sens.length > 0;
   if(hab){
     const sn = list.map((m, i) => !CMP.off[m.id] && planFor(m) && !m.preset && !clean(m.title || "") ? i + 1 : 0).filter(Boolean);
-    if(sn.length) sens.unshift(`${sn.length > 1 ? `passages ${sn.slice(0, -1).join(", ")} et ${sn[sn.length - 1]}` : `passage ${sn[0]}`} sans nom : le carton affichera « à nommer »`);
+    if(sn.length) sens.unshift(`${sn.length > 4 ? `${sn.length} passages` : sn.length > 1 ? `passages ${sn.slice(0, -1).join(", ")} et ${sn[sn.length - 1]}` : `passage ${sn[0]}`} sans nom : le carton affichera « à nommer »`);      // au-delà de quatre, le nombre : la liste juste au-dessus montre lesquels
     if(!clean(S.meta.intervention || "")) sens.unshift("intervention sans nom");
   }
   sensWarn($("cmpSensW"), sens, flou ? "« Retoucher » pose un flou qui suit le visage ou la plaque." : "");
