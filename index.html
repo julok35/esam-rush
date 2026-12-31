@@ -2348,6 +2348,7 @@ function rankOf(m){ return S.markers.filter(x => x.preset === m.preset && x.id !
 function presetLabel(m){ return m.preset + (NUMBERED.indexOf(m.preset) >= 0 ? ` #${rankOf(m)}` : ""); }
 function label(m){ return m.preset ? presetLabel(m) : clean(m.title || (m.to != null ? "Passage à nommer" : "Repère à nommer")); }
 function kindName(m){ return m.to != null ? "Passage" : "Repère"; }
+function aNom(m){ return !!(m.preset || clean(m.title || "")); }      // faux tant que le marqueur est « à nommer »
 function nameSelect(m){
   const cur = m.preset || (m.title ? "__custom" : "");
   return `<select class="namesel${cur ? '' : ' todo'}" data-name="${m.id}" aria-label="Nom du marqueur"><option value=""${cur ? '' : ' selected'}>Nommer...</option>${cur === "__custom" ? `<option value="__custom" selected>${esc(m.title)}</option>` : ''}${PRESETS.map(p => `<option value="${esc(p)}"${p === cur ? ' selected' : ''}>${esc(p)}</option>`).join("")}</select>`;
@@ -4256,8 +4257,8 @@ function renderCmpSetup(){
   const flou = sens.length > 0;
   if(hab){
     const sn = list.map((m, i) => !CMP.off[m.id] && planFor(m) && !m.preset && !clean(m.title || "") ? i + 1 : 0).filter(Boolean);
-    if(sn.length) sens.unshift(`${sn.length > 4 ? `${sn.length} passages` : sn.length > 1 ? `passages ${sn.slice(0, -1).join(", ")} et ${sn[sn.length - 1]}` : `passage ${sn[0]}`} sans nom : le carton affichera « à nommer »`);      // au-delà de quatre, le nombre : la liste juste en dessous montre lesquels
-    if(!clean(S.meta.intervention || "")) sens.unshift("intervention sans nom");
+    if(sn.length) sens.unshift(`${sn.length > 4 ? `${sn.length} passages` : sn.length > 1 ? `passages ${sn.slice(0, -1).join(", ")} et ${sn[sn.length - 1]}` : `passage ${sn[0]}`} sans nom : le carton n'affichera que les heures`);      // au-delà de quatre, le nombre : la liste juste en dessous montre lesquels
+    if(!clean(S.meta.intervention || "")) sens.unshift("intervention sans nom : absente du carton d'ouverture");
   }
   sensWarn($("cmpSensW"), sens, flou ? "« Retoucher » pose un flou qui suit le visage ou la plaque." : "");
   $("cmpLead").hidden = hab;
@@ -4420,11 +4421,11 @@ function drawIntro(ctx, W, H, pl){
   drawLogo(ctx, W/2, cy - u*0.22, u*0.12);
   ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillStyle = "#fff";
   fitText(ctx, "DÉRUSHAGE DRONE", W*0.9, "", u*0.1, ANTON); ctx.fillText("DÉRUSHAGE DRONE", W/2, cy + u*0.06);
-  const nm = clean(S.meta.intervention || "Intervention sans nom");
-  fitText(ctx, nm, W*0.9, "600", u*0.045, MONT); ctx.fillText(nm, W/2, cy + u*0.15);
+  const nm = clean(S.meta.intervention || "");      // sans nom : la ligne manque, plutôt qu'un « sans nom » dans la vidéo
+  if(nm){ fitText(ctx, nm, W*0.9, "600", u*0.045, MONT); ctx.fillText(nm, W/2, cy + u*0.15); }
   ctx.fillStyle = "#A8C8FB";
   const sub = `${(S.real ? `Vol du ${dayAbs(S.base)}, ` : "")+pl.items.length} passage${pl.items.length>1?"s":""}`;
-  fitText(ctx, sub, W*0.9, "500", u*0.035, MONT); ctx.fillText(sub, W/2, cy + u*0.22);
+  fitText(ctx, sub, W*0.9, "500", u*0.035, MONT); ctx.fillText(sub, W/2, cy + u*(nm ? 0.22 : 0.15));
   ctx.fillRect(0, H-u*0.012, W, u*0.012);
 }
 function drawCard(ctx, W, H, it, i, n){
@@ -4437,10 +4438,13 @@ function drawCard(ctx, W, H, it, i, n){
   ctx.fillStyle = "#A8C8FB";ctx.font = `600 ${u*0.032}px ${MONT}`;
   ctx.fillText(`PASSAGE ${i+1} SUR ${n}`, x, y);
   ctx.fillStyle = "#fff";ctx.font = `${u*0.11}px ${ANTON}`;
-  const tl = wrap(ctx, label(m).toUpperCase(), maxW, 2);
+  /* passage sans nom : les heures tiennent lieu de titre ; rien qui signale un travail en cours, la vidéo reste publiable */
+  const nomme = aNom(m), tl = wrap(ctx, nomme ? label(m).toUpperCase() : `${clockAbs(it.absA)} À ${clockAbs(it.absZ)}`, maxW, 2);
   tl.forEach(l => { y += u*0.125; ctx.fillText(l, x, y); });
-  y += u*0.08;ctx.font = `600 ${u*0.048}px ${MONT}`;
-  ctx.fillText(`${clockAbs(it.absA)}  à  ${clockAbs(it.absZ)}`, x, y);
+  if(nomme){
+    y += u*0.08;ctx.font = `600 ${u*0.048}px ${MONT}`;
+    ctx.fillText(`${clockAbs(it.absA)}  à  ${clockAbs(it.absZ)}`, x, y);
+  } else y += u*0.025;
   y += u*0.055;ctx.fillStyle = "#cfd2d8";ctx.font = `500 ${u*0.032}px ${MONT}`;
   wrap(ctx, `Caméra ${it.tr.name.toLowerCase()}${m.to == null ? `, autour du marqueur de ${clockAbs(m.at)}` : ""}`, maxW, 2).forEach((l, k) => { if(k) y += u*0.045; ctx.fillText(l, x, y); });
   if(m.note){
@@ -4448,11 +4452,7 @@ function drawCard(ctx, W, H, it, i, n){
     const nl = wrap(ctx, m.note, maxW, W < H ? 5 : 3); y += u*0.03;
     nl.forEach(l => { y += u*0.055; ctx.fillText(l, x, y); });
   }
-  if(isSens(m)){
-    y += u*0.075; ctx.fillStyle = "#F9DD10"; ctx.font = `700 ${u*0.034}px ${MONT}`;
-    wrap(ctx, `Sensibilité : ${m.sens.join(", ")}`, maxW, 2).forEach((l, k) => { if(k) y += u*0.045; ctx.fillText(l, x, y); });
-  }
-  drawLogo(ctx, W - u*0.09, H - u*0.09, u*0.05);
+  drawLogo(ctx, W - u*0.09, H - u*0.09, u*0.05);      // la sensibilité reste dans l'outil (fiche, carte, rappel avant calcul), jamais dans l'image
   ctx.fillStyle = "#A8C8FB";ctx.fillRect(0, H-u*0.012, W, u*0.012);
 }
 /* image d'un passage : l'image source mise au format, ses retouches, puis l'habillage (heure et logo) s'il est demandé */
@@ -4662,7 +4662,7 @@ async function compileWith(pl, soft){
     for(let i=0;i<pl.items.length && !CMP.cancel;i++){
       const it = pl.items[i]; lbl = `Passage ${i+1} sur ${pl.items.length} : ${label(it.m)}`;
       if(sep) await openOut([it]);
-      chaps.push({t:out.t/1e6, nom:`${i+1}. ${label(it.m)} (${clockAbs(it.absA)})`});
+      chaps.push({t:out.t/1e6, nom:`${i+1}. ${aNom(it.m) ? label(it.m) : kindName(it.m)} (${clockAbs(it.absA)})`});
       if(hab) await still(() => { drawCard(octx, W, H, it, i, pl.items.length); }, cardSec(it));
       const spA = out.t/1e6;
       for(let j=0;j<it.pieces.length && !CMP.cancel;j++) await piece(it, it.pieces[j]);
