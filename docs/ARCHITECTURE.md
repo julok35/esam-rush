@@ -61,7 +61,7 @@ Conventions du script :
 - Les messages sont en français ; une alerte dans un texte est entre crochets (`[Fiche non enregistrée : ...]`) et stylée par la classe `miss`.
 - Couleurs : toujours une variable. `--line` pour les séparateurs décoratifs, `--ctl` pour le bord d'un contrôle (3:1), `--onblue` pour l'encre fixe sur bleu ou jaune, `--stage` et `--onstage` pour la scène vidéo ; les couleurs dessinées dans les vidéos produites restent en dur dans le script.
 - Clavier : tout nouveau raccourci passe par `keyTaken(e)` ; un champ fichier reste invisible (`tabindex="-1"`) et s'ouvre par un `label.btn`, rendu focalisable par le script.
-- Un dialogue modal recouvre la page : `toast()` range le message dans le dialogue ouvert du dessus (`toastHost`), sinon il serait invisible.
+- Un dialogue modal recouvre la page : `toast()` range le message dans le dialogue ouvert du dessus (`toastHost`), sinon il serait invisible. Une erreur passe par `toastErr()` : elle reste jusqu'à « OK » et son texte donne la cause puis la sortie.
 
 ## 3. Modèle de données
 
@@ -170,7 +170,7 @@ Les places par défaut (`rBoxDef`) sont celles du gabarit du format quand il exi
 | localStorage `esam-auteur` | auteur des commentaires | à la saisie |
 | localStorage `esam-theme` | thème choisi (`light` ou `dark`, absent : automatique) | au réglage (Plus d'options) |
 | localStorage `esam-tl-echelle` | `reelle` : timeline à l'échelle réelle ; absent : temps morts repliés | au toucher de « Replier les temps morts » |
-| localStorage `esam-gabarit` | gabarit du réel par format (places, tailles, couleurs du titre, du logo, des textes) | « Enregistrer comme gabarit » |
+| localStorage `esam-gabarit` | gabarit du réel par format (places, tailles, couleurs du titre, du logo, des textes) | « Enregistrer » du groupe Gabarit |
 | localStorage `esam-grille` | grille de l'image du réel affichée (`1`) ou non | bouton « Grille » |
 | localStorage `esam-decoupe` | découpe des rushs bruts : `{avant, apres, meta, mode, pistes}` (minutes avant et après, métadonnées gardées, `pass` ou `inst`, pistes écartées par passages) | à chaque réglage de la vue de découpe |
 | localStorage `esam-calcul` | calcul de la vidéo compilée : `processeur` ou `carte` ; absent : automatique | « Calcul des images par » (Réglages) |
@@ -224,6 +224,7 @@ Le nom de base est construit par `outName()` (`ESAM_<préfixe>_<date du vol>[_<s
 - Les commentaires internes ne sont jamais incrustés dans une vidéo : elle doit rester publiable telle quelle.
 - Mobile d'abord (téléphone en portrait, 390 px), mise en page large à partir de 1100 px. Charte : Anton pour les titres, Montserrat pour le texte, couleurs de `:root`.
 - Échelle visuelle : texte de 12 px au minimum, champs de saisie à 16 px sur écran tactile ; titres Anton en 22, 28 ou 40 px ; rayons de 6, 10 ou 16 px (plus les pastilles rondes) ; cible tactile de 44 px (`--tap`) ; bord de contrôle `--ctl`, anneau de focus `--ring`. Un état sélectionné ne repose jamais sur le seul bleu pâle (bord à l'encre), ni la sensibilité sur la seule couleur (pastille jaune et texte).
+- Mise en forme : séparer par l'espace d'abord, puis un titre de groupe, un filet, un fond teinté ; le cadre en dernier, et jamais de boîte dans une boîte ni de barre colorée sur un seul côté (les listes n'ont que des filets horizontaux). Les boutons d'un groupe ont la même largeur et la même hauteur (`.sheetbtns`, `.actions`, colonnes `1fr`), un seul bouton bleu `.primary` par vue. Un champ porte son nom au-dessus (`.ilbl`), pas dans son texte indicatif. Pas de couleur en dur dans une règle : jetons de `:root` (`--veil`, `--veiledge` pour ce qui est posé sur l'image, `--lift` pour les ombres).
 - Vocabulaire de l'interface : « intervention » (le dossier chargé), « passage » (début et fin), « repère » (un instant). Le message de sauvegarde de l'en-tête passe par `setSave(détail, erreur, court)`.
 - Jamais de sortie vidéo accumulée en mémoire : écriture par morceaux (OPFS ou Blob).
 - Livraison : pousser sur `main` publie l'appli sur GitHub Pages, une à deux minutes après.

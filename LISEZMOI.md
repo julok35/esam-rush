@@ -1,8 +1,8 @@
 ---
 titre: Dérushage drone ESAM - guide d'utilisation
 statut: brouillon
-version: 0.34
-date_maj: 2026-12-25
+version: 0.35
+date_maj: 2026-12-31
 ---
 
 # Dérushage drone ESAM - guide d'utilisation
@@ -13,7 +13,7 @@ L'appli s'ouvre à l'adresse https://julok35.github.io/esam-rush/, sans rien ins
 
 | | Chrome ou Edge sur ordinateur (recommandé) | Téléphone, tablette, autre navigateur |
 |---|---|---|
-| Ouvrir les rushs | « Ouvrir le dossier des rushs » (Drive synchronisé, disque, carte SD) | « Choisir les vidéos » |
+| Ouvrir les rushs | « Ouvrir un dossier » (Drive synchronisé, disque, carte SD) | « Choisir des vidéos » |
 | Fiche, vidéos, photos | enregistrées toutes seules dans le dossier | téléchargées |
 | Reprendre plus tard | un clic sur « Reprendre » | choisir à nouveau les mêmes vidéos |
 
@@ -80,7 +80,7 @@ Le bouton « Retoucher » d'un passage (étape Compilation, liste des passages d
 - **Flou** (visage, plaque d'immatriculation, lieu) : choisissez « Flou », puis touchez sur l'image ce qu'il faut cacher, ou entourez-le pour fixer la taille. La zone suit aussitôt son sujet. Tirez son coin (rond bleu) ou les curseurs pour régler sa hauteur et sa largeur. Forme ovale (visage) ou rectangle (plaque) ; rendu flou doux ou pixelisé ; bords fondus dans les deux cas.
 - **Suivi automatique** : un flou, une flèche ou un cercle posé sur un sujet le suit tout seul, vers l'avant et vers l'arrière, sur tout le passage ; quelques secondes suffisent, avec l'avancement et « Arrêter » sur l'image. Le mouvement du drone est compensé, et un sujet caché un court instant est retrouvé. S'il est perdu pour de bon, un message dit à quel moment : « Reprendre » amène à cet endroit, touchez-le à nouveau. Pour corriger une trajectoire, arrêtez-vous à l'instant voulu et glissez l'élément sur le sujet : le suivi repart de là. À la main : pendant la lecture, gardez le doigt (ou la souris) sur l'élément. « Fixe » arrête le suivi. Relisez toujours le passage avant de publier.
 - **Flèche et cercle** : tracés « au crayon », comme dans l'appli photo : un trait d'une seule couleur, sans contour, détaché du fond par une ombre légère. La pointe de la flèche vise son sujet, le cercle l'entoure ; ils suivent leur sujet comme un flou. Couleur, taille, orientation, largeur du cercle, et moment d'apparition et de disparition (« Apparaît ici », « Disparaît ici »).
-- **Vitesse** : placez la lecture là où la vitesse doit changer, puis choisissez x0,25 ou x0,5 (ralenti), Normale, ou x2 à x8 (accéléré). Le choix vaut jusqu'au changement suivant ; fait au début du passage, il vaut pour tout le passage. Les tronçons modifiés sont hachurés en jaune sur la barre, et la durée du passage dans la vidéo est indiquée. Dans le réel, l'accéléré du réel multiplie ces vitesses.
+- **Vitesse** : placez la lecture là où la vitesse doit changer, puis choisissez x0,25 ou x0,5 (ralenti), x1 (vitesse normale), ou x2 à x8 (accéléré). Le choix vaut jusqu'au changement suivant ; fait au début du passage, il vaut pour tout le passage. Les tronçons modifiés sont hachurés en jaune sur la barre, et la durée du passage dans la vidéo est indiquée. Dans le réel, l'accéléré du réel multiplie ces vitesses.
 - **Couleurs** (bloc « Couleurs », replié sous les réglages ; son résumé dit ce qui est changé) : luminosité, contraste, saturation et température (vers le froid ou vers le chaud), de -100 à +100, avec l'aperçu en direct sur l'image. « Automatique » mesure cinq images du passage et étire les niveaux (luminosité et contraste seulement) ; « Neige / contre-jour » relève les ombres sans brûler la neige et réchauffe un peu ; « Voir l'original » compare avec l'image d'origine ; « Remettre à zéro » rend l'image inchangée ; « Appliquer à tous les passages » recopie le réglage de cette caméra dans les autres passages (annulable par le message qui s'affiche). Le réglage vaut pour une caméra : thermique et grand angle se règlent séparément (« Caméra retouchée »).
 - Les flous, les formes et les couleurs sont posés sur l'image d'une caméra : si le passage est compilé avec une autre caméra, refaites-les sur celle-ci (« Caméra retouchée »).
 
@@ -88,7 +88,7 @@ Un passage marqué sensible (visage, plaque) sans flou est rappelé en jaune ava
 
 ## Extraire des morceaux d'une vidéo compilée
 
-Pour reprendre quelques moments sans reparcourir tous les rushs, repartez de la vidéo compilée : sur l'accueil, « Choisir les vidéos », puis le fichier `ESAM_Compilation_...mp4`. Les marqueurs posés dessus sont gardés à part : ceux des rushs et la fiche de l'intervention ne changent pas.
+Pour reprendre quelques moments sans reparcourir tous les rushs, repartez de la vidéo compilée : sur l'accueil, « Choisir des vidéos », puis le fichier `ESAM_Compilation_...mp4`. Les marqueurs posés dessus sont gardés à part : ceux des rushs et la fiche de l'intervention ne changent pas.
 
 Marquez les morceaux à garder (Début, Fin), retouchez-les au besoin, puis « Créer les extraits » dans l'étape Compilation (ou « Extraits bruts » dans le menu Exporter). L'habillage est alors d'office sur « Aucun : extraits bruts » : ni carton de transition, ni heure incrustée, ni logo. La sortie est une seule vidéo (`ESAM_Extraits_...mp4`) ou un fichier par passage. Le même réglage « Habillage » existe à partir des rushs, pour sortir des passages bruts sans passer par une vidéo compilée.
 
@@ -102,7 +102,7 @@ L'étape Réseaux monte une vidéo courte à partir des passages marqués. Le fo
 
 L'image prend la forme choisie ; les séquences, le cadrage, les retouches et l'habillage sont les mêmes pour les trois formats, on peut donc fabriquer le réel puis la vidéo LinkedIn sans rien refaire. Après un changement de format, vérifiez sur l'image la place du titre et du logo. Une vidéo produite par l'outil n'a pas de sous-titres : ne joignez jamais le fichier `.commentaires-ESAM.srt` à un post, il contient les commentaires internes.
 
-Tout se fait sur un seul écran : l'**image**, au format de la vidéo, montre le rendu final (cadrage, retouches, titre, logo, textes, flèches...) et c'est sur elle qu'on cadre et qu'on pose. Dessous, la **bande des séquences** (une case par séquence, la choisie en bleu, « Fin » pour le carton de fin) et la lecture. Six **outils** complètent : sur téléphone ils sont en bas, on en touche un pour l'ouvrir et on le retouche pour le fermer et agrandir l'image ; sur PC ils sont à droite, toujours ouverts.
+Tout se fait sur un seul écran : l'**image**, au format de la vidéo, montre le rendu final (cadrage, retouches, titre, logo, textes, flèches...) et c'est sur elle qu'on cadre et qu'on pose. Dessous, la **bande des séquences** (une case par séquence, la choisie en bleu, « Carton » pour le carton de fin) et la lecture. Six **outils** complètent : sur téléphone ils sont en bas, on en touche un pour l'ouvrir et on le retouche pour le fermer et agrandir l'image ; sur PC ils sont à droite, toujours ouverts.
 
 - **Lecture, Début et Fin** : la lecture part de l'instant affiché et continue jusqu'au bout du réel, avec la musique. La barre montre la séquence choisie, sa plage retenue en bleu et 10 s de marge de part et d'autre. « Début » et « Fin » coupent la séquence à l'instant affiché, ou l'allongent quand on est dans la marge (l'image est alors bordée de rouge), sans toucher au marqueur.
 - **Séquences** : « Passages à ajouter » liste les marqueurs qui ne sont pas encore dans le réel ; touchez-en un, ou « Tout ajouter » (annulable). Chaque séquence reprend le passage du marqueur (6 s autour d'un repère). Glissez la poignée d'une ligne pour changer l'ordre. La ligne choisie montre son **texte** (affiché sur l'image), les flèches, « Dupliquer » et la croix qui retire du réel. **Dupliquer** pose juste après une copie indépendante du même passage, avec sa propre plage, son cadrage, sa vitesse et son texte : par exemple une vue d'ensemble puis un gros plan du même moment. Les retouches (flous, flèches, ralentis) restent celles du passage, communes aux copies. **Photos** : celles prises dans l'appli, trouvées dans le dossier des rushs (sous-dossier `Photos` compris), choisies avec les vidéos ou ajoutées par « Choisir des photos JPEG ».
@@ -128,7 +128,7 @@ Le bouton **Exporter**, en haut de l'écran dans toutes les étapes, déplie la 
 - **Vidéo compilée** et **Extraits bruts** : ouvrent le même calcul que le bouton de l'étape Compilation (habillage avec cartons, heure et logo, ou aucun) ;
 - **Réel ou story** (format 9:16) ou **Vidéo LinkedIn** (4:5 ou 1:1), selon le format choisi dans l'étape Réseaux, qui s'affiche derrière le calcul ; « Ouvrir Réseaux » tant que le montage est vide ;
 - **Liste des plans** : un texte Markdown pensé pour être collé dans une conversation avec Claude afin de bâtir un storyboard. En tête, l'intervention, la date et la durée totale ; puis, pour chaque plan, son heure de début et de fin, sa durée, la caméra compilée, son nom, ses thèmes, son intérêt, sa sensibilité, « Ce qu'on voit » et le texte du carton ; enfin l'ordre du montage réseaux s'il existe (plans, plages, vitesses, textes). « Copier » le met dans le presse-papiers ; « Télécharger .md » le télécharge et, avec le dossier des rushs ouvert, l'y enregistre aussi (`ESAM_Plans_<date>_<mission>.md`). La liste peut sortir de l'ESAM : les commentaires internes n'y figurent que si « Inclure les commentaires internes » est coché ;
-- **Fiche de dérushage** : la fiche complète, commentaires internes compris, à garder à l'ESAM (« Exporter la fiche », seul bouton de la fiche dans l'appli ; « Reprendre une fiche » est dans l'étape Compilation).
+- **Fiche de dérushage** : la fiche complète, commentaires internes compris, à garder à l'ESAM (« Enregistrer » quand le dossier est ouvert, « Exporter la fiche » sinon : seul bouton de la fiche dans l'appli ; « Reprendre une fiche » est dans l'étape Compilation).
 
 ## Sortir les rushs bruts de vos passages (outil de détection)
 
@@ -185,6 +185,7 @@ Le bandeau indique toujours la caméra réellement compilée (« compilée en zo
 
 | Version | Date | Changement |
 |---|---|---|
+| 0.35 | 2026-12-31 | Interface revue de bout en bout. Accueil : deux boutons de même taille, « Ouvrir un dossier » et « Choisir des vidéos », et une seule phrase d'explication. Compilation : sur chaque plan, « Ce qu'on voit » et « Commentaire interne » portent leur nom au-dessus du champ ; sur grand écran, les vignettes à gauche et les champs à droite ; l'auteur et « Reprendre une fiche » passent après les plans sur téléphone. Avant le calcul avec cartons, un rappel liste l'intervention et les passages restés sans nom. Menu Exporter : une ligne d'information par sortie. Réseaux : la case du carton de fin s'appelle « Carton » (et non plus « Fin », comme le bouton de coupe), un seul bouton bleu par écran. Aide : en puces courtes, ouverte sur l'étape affichée, avec une croix et un bouton « Fermer » toujours visibles. Un message d'erreur reste affiché jusqu'à « OK » et dit quoi faire. Boutons d'un même groupe de même largeur, listes sans cadre, zones de toucher de 44 px partout sur téléphone. Correction : le bord sombre des boutons bleus et des choix sélectionnés, perdu depuis la 0.30, est revenu. |
 | 0.34 | 2026-12-25 | Rushs bruts découpés, quand le dossier des rushs n'est pas ouvert : une seule archive `.zip`, avec ses sous-dossiers par piste, au lieu d'une série de téléchargements dispersés. |
 | 0.33 | 2026-12-25 | Rushs bruts découpés : nouveau choix « Mes passages », pour ne sortir que les phases marquées (la recherche sans décollage, retour ni changement de batterie), par exemple pour un outil de détection. Grand angle et thermique cochés d'office, les autres pistes au choix ; un sous-dossier par piste, avec la télémétrie `.SRT`, sans recalcul. |
 | 0.32 | 2026-12-25 | Extraits bruts sans retouche calculés plus vite (environ une fois et demie en 1080p) : les images du rush ne sont plus redessinées avant d'être enregistrées. |
