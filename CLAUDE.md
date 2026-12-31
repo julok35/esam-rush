@@ -42,6 +42,7 @@ Projet : outil de dérushage des vidéos drone de l'ESAM (secours animalier en m
 - `python tests/test_images_abimees.py` après toute modification de `rDecode`, `rChunks` ou `rVideoFrames` (1 minute).
 - `python tests/test_montage.py` après toute modification des retouches (flous, formes, vitesse, suivi), de la compilation ou des extraits (3 minutes).
 - `python tests/test_decoupe.py` après toute modification de la découpe des rushs bruts ou du dialogue de calcul `#cmp` (1 minute).
+- Captures toutes faites : `python tests/captures.py DOSSIER [tel|pc|tout] [light|dark] [etats]` (états principaux), `tests/captures_etats.py` (passage sensible, calcul, reprise) et `tests/captures_difficiles.py` (nom très long, 12 passages, tablette, téléphone couché).
 - Vérifier visuellement par capture d'écran en 390x844 (téléphone) et 1400x900 (ordinateur) ; servir le dossier (`python -m http.server`), ouvrir `index.html` et charger des fichiers de `tests` avec `set_input_files('#fileIn', ...)`.
 
 ## Livraison
