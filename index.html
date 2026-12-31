@@ -112,6 +112,8 @@ textarea.field{min-height:70px;resize:vertical}
 /* sur téléphone, le toast se pose en haut pour ne pas cacher la timeline ni les boutons du bas ;
    toast() le place sur l'image dans Sélection, ailleurs sous le nom de l'intervention s'il est à l'écran */
 @media (max-width:1099px){ .toast{top:calc(env(safe-area-inset-top,0px) + var(--top) + 8px);bottom:auto} }
+/* dans un dialogue : au-dessus de la feuille, sur la page assombrie, sans couvrir son titre */
+@media (max-width:1099px) and (min-height:501px){ dialog.sheet .toast{top:calc(env(safe-area-inset-top,0px) + 8px)} }
 /* sur PC, en bas de la colonne de droite : ni les pistes ni le nom de l'intervention ne sont masqués */
 .toast{width:max-content;max-width:min(90vw,560px)}
 @media (min-width:1100px){ .toast{left:auto;right:16px;transform:none;max-width:368px} }
@@ -218,7 +220,7 @@ textarea.field{min-height:70px;resize:vertical}
 @media (prefers-reduced-motion:no-preference){.mb.end.armed{animation:pulse 1.2s ease-in-out infinite}@keyframes pulse{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--yellow) 45%,transparent)}}}
 .mb:active{transform:scale(.97)}
 /* bandeau d'état sous Début, Fin, Repère : hauteur fixe, pour que les boutons et la timeline ne bougent jamais */
-.inwin{display:flex;align-items:center;gap:8px;height:56px;margin:0 12px 8px;padding:4px 4px 4px 10px;border:1.5px solid transparent;background:var(--soft);border-radius:10px;font-size:13px;font-weight:600;color:var(--muted);overflow:hidden}
+.inwin{display:flex;align-items:center;gap:8px;height:56px;margin:0 12px 8px;padding:4px 4px 4px 10px;border:1.5px solid transparent;background:var(--soft);border-radius:16px;font-size:13px;font-weight:600;color:var(--muted);overflow:hidden}
 .inwin.on{background:var(--blue);border-color:var(--onblue);color:var(--onblue)}
 .inwin.pend{border:2px dashed var(--ink);background:none;color:var(--ink)}
 .inwin .iwl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1.3}
@@ -233,13 +235,14 @@ textarea.field{min-height:70px;resize:vertical}
 .inwin.new .iwl{flex:none}
 .inwin.new .iwb{flex:1 1 auto}
 /* « Autre... » reste à portée, au bord droit, quand les noms défilent dessous */
-.inwin .iwmore{position:sticky;right:0;background:var(--bg);box-shadow:-10px 0 8px -2px var(--clip)}
+.inwin .iwmore{position:sticky;right:0;background:var(--bg);box-shadow:-10px 0 8px -2px var(--clip),8px 0 0 var(--clip)}
 .inwin .btn{min-height:44px;padding:4px 12px;font-size:13px;border-width:1.5px}
 /* « ce qu'on voit » : le champ prend la place des boutons, le bandeau garde sa hauteur */
 .inwin.desc{background:var(--clip);color:var(--ink)}
 .inwin.desc .iwl{flex:0 1 34%}
 .inwin.desc .iwb{flex:1 1 auto}
 .inwin .iwb>.iwdesc{flex:1 1 auto;min-width:0;width:auto;min-height:44px;padding:6px 10px;font-size:14px}
+.inwin .iwdesc:focus-visible{outline-offset:-3px;box-shadow:none}      /* la bande rogne ce qui dépasse : anneau de focus à l'intérieur */
 .inwin .iwd{max-width:220px}
 .inwin .iwd span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .inwin.on .btn{background:var(--bg);color:var(--ink);border-color:var(--onblue)}
@@ -341,7 +344,7 @@ details.tracks summary{padding:12px 0;font-weight:600;cursor:pointer}
 .trow .off b{min-width:64px;text-align:center}
 .namesel{font:inherit;font-size:13px;font-weight:600;border:1.5px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--bg);color:var(--ink);max-width:100%}
 .namesel.todo{border-color:var(--ink);border-style:dashed}
-.camsel{font:inherit;font-size:12px;font-weight:600;border:1.5px solid var(--line);border-radius:10px;padding:4px 6px;background:var(--soft);color:var(--ink);max-width:100%}
+.camsel{font:inherit;font-size:12px;font-weight:600;border:1.5px solid var(--line);border-radius:10px;padding:4px 6px;background:var(--bg);color:var(--ink);max-width:100%}
 .camsel.none{display:inline-block;color:var(--muted)}
 .sel2{display:flex;flex-direction:column;gap:4px;min-width:0}
 .camlbl{font-size:12px;font-weight:600;color:var(--muted);margin-left:6px}
@@ -373,6 +376,8 @@ details.tracks summary{padding:12px 0;font-weight:600;cursor:pointer}
   .wrap{max-width:none}
   .mission{display:flex;align-items:baseline;gap:18px;padding:8px 16px}
   .mission .mname{width:auto;flex:1;max-width:60%;font-size:28px}
+  .flight .fdate{display:none}      /* date et heures : déjà dans l'en-tête */
+  .empty p{max-width:60ch}
   .mission .mname:placeholder-shown{flex:0 1 300px;margin-right:auto}      /* sans nom : le pointillé garde la largeur d'un champ */
   .vgrid{display:grid;grid-template-columns:minmax(0,1fr) 400px;align-items:start}
   .vside{position:sticky;top:var(--top);border-left:1px solid var(--line);max-height:calc(100vh - var(--top));max-height:calc(100dvh - var(--top));overflow:auto}
@@ -449,7 +454,7 @@ details.tracks summary{padding:12px 0;font-weight:600;cursor:pointer}
 }
 @media (min-width:1100px){
   #sum:not([hidden]){display:grid;grid-template-columns:340px minmax(0,1fr);align-items:start}
-  .sumside{grid-column:1;grid-row:1 / span 2;position:sticky;top:var(--top);max-height:calc(100vh - var(--top));overflow:auto;border-right:1px solid var(--line);padding-bottom:16px}
+  .sumside{grid-column:1;grid-row:1 / span 2;position:sticky;top:var(--top);max-height:calc(100vh - var(--top));overflow:auto;padding-bottom:16px}
   #sum>.list,#sum>.emptylist{grid-column:2;padding-left:28px;padding-right:28px}
   /* PC : cartes en grille, miniatures (carton, plan) côte à côte en haut de chaque carte */
   #sum>.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(560px,1fr));gap:16px;padding-top:16px;align-items:start}
@@ -518,6 +523,7 @@ dialog.sheet::backdrop{background:var(--veil)}
 .shmore[open]>summary{margin-bottom:4px}
 .shmore>summary::before{content:"";flex:none;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);margin:0 12px 0 4px}
 .shmore[open]>summary::before{transform:rotate(45deg)}
+.shfold>summary::before{margin-right:2px}      /* avec l'écart de 10 px : même retrait que « Autres noms » */
 .shsub{font-size:12px;font-weight:700;color:var(--muted);margin:10px 0 6px}
 .shsub:first-child{margin-top:0}
 #sheet .sheetbtns{position:sticky;bottom:0;z-index:2;background:var(--bg);margin:14px -18px 0;padding:10px 18px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
@@ -576,6 +582,7 @@ body.loaded .helpb{margin-left:0}
 .xb .btn{min-height:var(--tap)}
 #xPlans .xb{display:grid;grid-template-columns:1fr 1fr}
 #xPlans{grid-template-columns:minmax(0,1fr)}
+@media (min-width:480px){ .xi:not(#xPlans) .xb .btn{min-width:9.8em} }
 .xchk{grid-column:1 / -1;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;min-height:var(--tap);cursor:pointer}
 .xchk input{width:20px;height:20px;margin:0;accent-color:var(--ink)}
 /* export rare, gardé discret : dernière ligne, titre moins appuyé */
@@ -725,7 +732,7 @@ body.onreel main{flex:1;min-height:0;display:flex;flex-direction:column}
 .rlist:empty{display:none}
 .rlist li{border-top:1px solid var(--line);display:flex;align-items:center;flex-wrap:wrap;gap:2px 6px;padding:4px 8px 4px 0;background:var(--bg)}
 .rlist li:first-child{border-top:0}
-.rlist li.sel{background:var(--clip);border-radius:10px;border-top-color:transparent}
+.rlist li.sel{background:var(--clip);border-radius:16px;border-top-color:transparent}
 .rlist li.sel+li{border-top-color:transparent}
 .rlist li.sel :is(input.field,.ib){border-color:var(--ink)}
 .rlist li.drag{position:relative;z-index:2;box-shadow:0 4px 16px var(--lift);border-radius:10px}
@@ -753,7 +760,11 @@ body.onreel main{flex:1;min-height:0;display:flex;flex-direction:column}
 .radd .rlist{margin-top:4px}
 .rnone{margin-top:16px}
 .rnone p{margin:0 0 12px;max-width:52ch}
-.rrange{width:100%;accent-color:var(--blue);height:32px}
+.rrange{width:100%;height:32px;margin:0;-webkit-appearance:none;appearance:none;background:none;cursor:pointer}
+.rrange::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--ctl)}
+.rrange::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;background:var(--blue);border:2px solid var(--onblue)}
+.rrange::-moz-range-track{height:4px;border-radius:2px;background:var(--ctl)}
+.rrange::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--blue);border:2px solid var(--onblue)}
 .chip.rcol{width:44px;min-width:44px;padding:0;display:inline-flex;align-items:center;justify-content:center}
 .chip.rcol i{display:block;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line)}
 .relems .chip{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -871,10 +882,21 @@ dialog,.cmplist,.vside,.fxside{overscroll-behavior:contain}
 .btn.primary,.chip[aria-pressed="true"],.chip.s[aria-pressed="true"],.spd[aria-pressed="true"],.spdpop button[aria-pressed="true"],.mb:not(.pt),.inwin.on{border-color:var(--fillbd)}
 /* dialogues : bord et ombre, pour qu'ils se détachent de la page assombrie en thème sombre */
 dialog.sheet{border:var(--dlgedge);box-shadow:var(--dlgshadow)}
+/* changement de niveau : la feuille monte, le menu descend de son bouton, brièvement ; un changement d'étape ou d'outil ne
+   remplace que le contenu, sans mouvement. Toujours sous prefers-reduced-motion:no-preference. */
+@media (prefers-reduced-motion:no-preference){
+  dialog.sheet[open]{animation:sheetin .18s ease-out}
+  dialog.sheet[open]::backdrop{animation:veilin .18s ease-out}
+  .xmenu:not([hidden]){animation:menuin .14s ease-out}
+  @keyframes sheetin{from{opacity:0;transform:translateY(10px)}}
+  @keyframes veilin{from{opacity:0}}
+  @keyframes menuin{from{opacity:0;transform:translateY(-6px)}}
+}
 /* heure secondaire sur la vidéo : lisible sur toute image (voile sombre et ombre) */
 .ovclock .clocksub{font-size:12px;color:var(--onstage);opacity:.85;text-shadow:0 1px 2px var(--veil)}
 /* désactivé : un seul traitement, lisible au soleil (fond, texte et bord pointillé, sans transparence) */
 :is(.btn,.mb,.chip,.rlist .ib,.spdpop button,.toast button):disabled{opacity:1;background:var(--soft);color:var(--muted);border-color:var(--ctl);border-style:dashed;box-shadow:none;animation:none;cursor:not-allowed}
+.zoom .btn:disabled{opacity:.35;background:none;border-color:transparent}      /* après la règle générale, de même poids */
 /* retour d'appui immédiat et survol à la souris : un voile sur le fond, quelle que soit sa couleur */
 :is(.btn,.mb,.chip,.tab,.lab,.spdpop button,.rlist .ib,.ver,.toast button):active:not(:disabled){background-image:linear-gradient(var(--press),var(--press))}
 .transport .play:active:not(:disabled){background-image:linear-gradient(var(--pressinv),var(--pressinv))}
@@ -885,6 +907,7 @@ dialog.sheet{border:var(--dlgedge);box-shadow:var(--dlgshadow)}
 .msave::after{content:"";position:absolute;inset:-10px -4px}
 .rfmt .chip{min-width:var(--tap)}
 .rlist .rgrip{width:var(--tap)}
+.rlist.add li{padding-left:calc(var(--tap) + 6px)}
 @media (pointer:coarse){ .rstrip button{height:var(--tap)} }
 /* surfaces du navigateur aux couleurs de la charte : sélection de texte, curseur de saisie, cases et curseurs */
 ::selection{background:var(--blue);color:var(--onblue)}
@@ -1043,7 +1066,7 @@ dialog.sheet{border:var(--dlgedge);box-shadow:var(--dlgshadow)}
         </dl>
         <p>Clic droit ou appui long sur x16 : choisir la vitesse rapide.</p>
       </div>
-      <details class="tracks" id="tracks">
+      <details class="tracks shmore" id="tracks">
         <summary>Plus d'options</summary>
         <div class="foot">
           <label class="btn small ghost" for="fileIn">Ajouter des vidéos</label>
@@ -1121,12 +1144,12 @@ dialog.sheet{border:var(--dlgedge);box-shadow:var(--dlgshadow)}
       <div class="redit" id="rEdit" hidden></div>
       <div id="rPaneHab" hidden>
         <div class="grp">
-          <div class="rlhead"><label class="lbl" for="rTitre">Titre d'accroche</label><button type="button" class="btn small ghost" id="rTitrePlace">Placer, taille, couleur</button></div>
+          <div class="rlhead"><label class="lbl" for="rTitre">Titre d'accroche</label><button type="button" class="btn small ghost" id="rTitrePlace">Position, taille, couleur</button></div>
           <input class="field" id="rTitre" maxlength="70" autocomplete="off" placeholder="Ex. : Retrouvé après 3 jours">
           <div class="chips" id="rTitreDur" role="group" aria-label="Durée du titre"></div>
         </div>
         <div class="grp">
-          <div class="rlhead"><span class="lbl">Logo ESAM</span><button type="button" class="btn small ghost" id="rLogoPlace">Placer, taille</button></div>
+          <div class="rlhead"><span class="lbl">Logo ESAM</span><button type="button" class="btn small ghost" id="rLogoPlace">Position et taille</button></div>
           <div class="chips" id="rLogo"></div>
         </div>
         <div class="grp">
@@ -1461,7 +1484,7 @@ function toast(msg, actLabel, actFn){
   toastHost();
   if(actLabel){ const b = document.createElement("button"); b.type = "button"; b.textContent = actLabel; b.onclick = () => { t.hidden = true; actFn(); }; t.appendChild(b); }
   t.style.top = "";
-  if(window.innerWidth < 1100 && !(window.innerHeight <= 500 && window.innerWidth > window.innerHeight)){
+  if(t.parentNode === document.body && window.innerWidth < 1100 && !(window.innerHeight <= 500 && window.innerWidth > window.innerHeight)){      // dans un dialogue : place fixée par la feuille de style
     const mi = $("mission"), hd = document.querySelector(".top"), hb = hd ? hd.getBoundingClientRect().bottom : 0;
     const mb = mi && !mi.hidden ? mi.getBoundingClientRect().bottom : 0;
     const st = !$("view").hidden && document.querySelector("#view .stage"), sr = st ? st.getBoundingClientRect() : null;
@@ -2544,7 +2567,7 @@ function renderInWin(){
     btns = '<button type="button" class="btn small ghost" data-wa="pcancel">Annuler le début</button>';
   } else if(dm){
     const nd = sorted().indexOf(dm) + 1;
-    key = `desc:${dm.id}`; txt = `${kindName(dm)} ${nd} : ${label(dm)}`; sub = "Ce qu'on voit, Entrée pour finir";
+    key = `desc:${dm.id}`; txt = `${kindName(dm)} ${nd} : ${label(dm)}`; sub = "ce qu'on voit";
     btns = `<input class="field iwdesc" id="iwDesc" type="text" maxlength="300" autocomplete="off" enterkeyhint="done" data-desc="${dm.id}" value="${esc(dm.desc || "")}" aria-label="Ce qu'on voit dans le ${kindName(dm).toLowerCase()} ${nd} (liste des plans)" placeholder="Ex. : chien couché sous une barre rocheuse"><button type="button" class="btn small" data-wa="descok">OK</button>`;
   } else if(fresh){
     const n0 = sorted().indexOf(fresh) + 1, kn = kindName(fresh).toLowerCase();
@@ -2661,8 +2684,8 @@ function renderComp(){
   const hab = pl.hab !== false, n = S.markers.length, rt = S.clips.length ? reelTotal() : 0;
   const on = Object.keys(STEPS).find(k => !$(k).hidden);
   const cell = (k, lbl, val, none, title) => `<span class="d${none ? " none" : ""}${on === k ? " on" : ""}" title="${esc(title)}"><small>${lbl}</small><b>${val}</b></span>`;
-  el.innerHTML = cell("view", "Sélection", n ? `${nPlans(n)}, ${len(plansDur())}` : "aucun plan", !n, "Plans marqués et durée cumulée des passages")
-    + cell("sum", hab ? "Compilée" : "Extraits", pl.items.length ? `${len(pl.total)}` : "-", !pl.items.length,
+  el.innerHTML = cell("view", "Sélection", n ? `${nPlans(n)} · ${len(plansDur())}` : "aucun plan", !n, "Plans marqués et durée cumulée des passages")
+    + cell("sum", hab ? "Compilée" : "Extraits", pl.items.length ? `${len(pl.total)}` : "vide", !pl.items.length,
       `${hab ? "Durée estimée de la vidéo compilée, cartons compris" : "Durée des extraits bruts"}${CMP.win ? `, marge de ${CMP.win} s` : ""}`)
     + cell("reel", "Réseaux", rt ? len(rt) : "vide", !rt, "Durée du montage pour les réseaux");
   el.setAttribute("aria-label", `Durées : ${n ? `${nPlans(n)}, ${len(plansDur())}` : "aucun plan"} ; ${hab ? "vidéo compilée" : "extraits"} ${pl.items.length ? len(pl.total) : "vide"} ; réseaux ${rt ? len(rt) : "vide"}`);
@@ -2678,8 +2701,8 @@ function renderHeader(){
   $("hsub").textContent = n ? `${title}, ${S.real ? `rushs du ${dayAbs(S.base)}` : `${n} fichier(s)`}` : "Aucune intervention chargée";
   if(document.activeElement !== $("auteur")) $("auteur").value = getAuteur();
   const auto = !!S.dirHandle; $("exp").classList.toggle("ghost", auto);         // un seul bouton principal : la vidéo compilée
-  $("flight").textContent = n ? `${(S.real ? `Rushs du ${dayAbs(S.base)}, de ${clockAbs(S.base)} à ${clockAbs(S.base+S.dur)}. ` : "")
-+ S.tracks.map(t => `${t.name} (${t.clips.length})`).join(", ")}.` : "";
+  $("flight").innerHTML = n ? `${(S.real ? `<span class="fdate">Rushs du ${dayAbs(S.base)}, de ${clockAbs(S.base)} à ${clockAbs(S.base+S.dur)}. </span>` : "")
++ esc(S.tracks.map(t => `${t.name} (${t.clips.length})`).join(", "))}.` : "";
 }
 /* pistes dans l'ordre de préférence des caméras (CAM_PRIO), qui n'est pas l'ordre d'affichage (ORDER) */
 function tracksByCam(){
@@ -2713,7 +2736,7 @@ function renderSummary(){
     h += `<label class="icom idesc"><span class="ilbl">Ce qu'on voit<span class="vh"> dans le ${kindName(m).toLowerCase()} ${i+1}</span> <small>liste des plans</small></span><textarea class="field" rows="1" maxlength="300" data-desc="${m.id}">${esc(m.desc || "")}</textarea></label>`;
     h += `<label class="icom"><span class="ilbl">Commentaire interne<span class="vh"> ESAM du ${kindName(m).toLowerCase()} ${i+1}</span> <small>jamais publié</small></span><textarea class="field" rows="1" data-com="${m.id}">${esc(m.comment || "")}</textarea></label>`;
     h += '<div class="cams">';
-    if(ec != null) h += `<button class="btn small ghost" data-go="${m.id}" data-i="${trackIdx(ec)}"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>Voir</button><button class="btn small ghost" data-fx="${m.id}" title="Flous suivis, flèches, cercles, vitesse, couleurs">Retoucher</button>`;
+    if(ec != null) h += `<button class="btn small ghost" data-go="${m.id}" data-i="${trackIdx(ec)}">Voir</button><button class="btn small ghost" data-fx="${m.id}" title="Flous suivis, flèches, cercles, vitesse, couleurs">Retoucher</button>`;
     h += `<button class="btn small ghost" data-edit="${m.id}">Modifier</button></div></div></li>`;
   });
   if(S.clips.length && MINI.io) MINI.io.disconnect();      // les anciennes cartes ne sont plus observées
@@ -3751,8 +3774,7 @@ function goHome(){
   Object.keys(STEPS).forEach(k => { $(k).hidden = true; }); reelLeave(); $("tabs").hidden = true; $("empty").hidden = false;
   $("hsub").textContent = "Aucune intervention chargée"; document.body.classList.remove("loaded"); $("mission").hidden = true; setRate(1);
   $("home").disabled = true;
-  toast("Vos marqueurs restent gardés dans ce navigateur : rechoisissez les mêmes vidéos pour les retrouver.");
-  renderResume();
+  renderResume();      // le rappel « Travail en cours » de l'accueil dit où sont les marqueurs : pas de message en plus
 }
 /* revenir à l'accueil oblige à rechoisir les vidéos : on demande confirmation */
 $("home").onclick = () => {
@@ -4214,7 +4236,7 @@ function renderCmpSetup(){
   $("cmpList").innerHTML = list.map((m, i) => {
     const it = planFor(m), fxs = it ? fxSummary(m) : "", nf = it ? fxFlous(m, it.tr.lens).length : 0, sn = sensTxt(m);
     if(it && !CMP.off[m.id] && sn && !nf) sens.push(`passage ${i+1} sensible (${sn.toLowerCase()}) sans flou`);
-    return `<li><label><input type="checkbox" data-id="${m.id}"${CMP.off[m.id]?'':' checked'}${it?'':' disabled'}><span><b>${i+1}. ${esc(label(m))}</b><small>${it ? `${clockAbs(it.absA)} à ${clockAbs(it.absZ)}, ${esc(it.tr.name)}${fxs ? `, ${esc(fxs)}` : ""}` : '<span class="miss">[aucune image]</span>'}</small>${sn ? sensTag(`${sn}, ${nf} flou${nf > 1 ? "s" : ""}`) : ""}</span></label>${it ? `<button type="button" class="btn small ghost" data-fx="${m.id}" aria-label="Retoucher le passage ${i+1}">Retoucher</button>` : ""}</li>`;
+    return `<li><label><input type="checkbox" data-id="${m.id}"${CMP.off[m.id]?'':' checked'}${it?'':' disabled'}><span><b>${i+1}. ${esc(label(m))}</b><small>${it ? `${clockAbs(it.absA)} à ${clockAbs(it.absZ)} · ${esc(it.tr.name)}${fxs ? ` · ${esc(fxs)}` : ""}` : '<span class="miss">[aucune image]</span>'}</small>${sn ? sensTag(`${sn}, ${nf} flou${nf > 1 ? "s" : ""}`) : ""}</span></label>${it ? `<button type="button" class="btn small ghost" data-fx="${m.id}" aria-label="Retoucher le passage ${i+1}">Retoucher</button>` : ""}</li>`;
   }).join("") || '<li><label>Aucun marqueur.</label></li>';
   const flou = sens.length > 0;
   if(hab){
@@ -4678,7 +4700,7 @@ async function saveToDir(){
   for(let i=0;i<ax.length;i++){ const w = await (await dir.getFileHandle(ax[i].name, {create:true})).createWritable(); await w.write(ax[i].text); await w.close(); }
   CMP.info += ` ${outs.length > 1 ? "Enregistrés" : "Enregistrée"} dans le dossier des rushs.`;
   $("cmpInfo").textContent = CMP.info;
-  toast(outs.length > 1 ? `${outs.length} vidéos enregistrées dans le dossier des rushs.` : "Vidéo enregistrée dans le dossier des rushs.");
+  if(!($("cmp").open && !$("cmpDone").hidden)) toast(outs.length > 1 ? `${outs.length} vidéos enregistrées dans le dossier des rushs.` : "Vidéo enregistrée dans le dossier des rushs.");      // déjà écrit dans le dialogue ouvert
 }
 async function saveFile(name, data){
   if(dl){
@@ -6631,7 +6653,7 @@ function renderReel(){
   const F = RFMTS[r.fmt], story = r.fmt === "reel";
   $("rDur").textContent = `${F.quoi} : ${pl.segs.length ? len(pl.total) : "vide"}`;
   const none = !S.markers.length && !r.items.length;
-  $("rInfo").textContent = pl.segs.length ? `${pl.segs.length} séquence${pl.segs.length > 1 ? "s" : ""}, ${RW} x ${RH}` : none ? "Aucun passage marqué" : "Aucune séquence";
+  $("rInfo").textContent = pl.segs.length ? `${pl.segs.length} séquence${pl.segs.length > 1 ? "s" : ""} · ${RW} x ${RH}` : none ? "Aucun passage marqué" : "Aucune séquence";
   $("rNone").hidden = !none;
   chipRow($("rFmt"), RFMTK.map(k => RFMTS[k].lib), (t, i) => r.fmt === RFMTK[i]);
   RFMTK.forEach((k, i) => { const b = $("rFmt").children[i], q = RFMTS[k].lib.split(" ").pop(); b.textContent = q; b.title = RFMTT[k]; b.setAttribute("aria-label", `${RFMTS[k].lib}. ${RFMTT[k]}`); });
@@ -6642,7 +6664,7 @@ function renderReel(){
     const tr = x.photo ? null : rTrack(x), ph = x.photo ? phGet(x.photo) : null, m = x.photo ? null : rMarker(x), nf = rNbFlous(x), sn = sensTxt(m), sel = x.id === REEL.sel, lb = esc(rLabel(x));
     const src = x.photo ? (ph ? `Photo${x.zoom === false ? '' : ', zoom lent'}` : '<span class="miss">[photo à choisir à nouveau]</span>') : (tr ? esc(tr.name) : '<span class="miss">[aucune image]</span>');
     const dn = rDupNo(x), cz = x.photo ? (x.z != null && Math.abs(x.z - 1) > 0.01) : (x.keys || []).some(k => Math.abs((k.z != null ? k.z : 1) - 1) > 0.01);
-    const inf = [dn ? `plan ${dn}` : "", src, `${len(rItemDur(x))}${x.vit > 1 && !x.photo ? ` (x${x.vit})` : ""}`, x.suivi ? "suit un sujet" : (x.keys || []).length > 1 ? "cadre mobile" : (x.keys || []).length ? "cadré" : "", cz ? "zoom" : "", nf && !sn ? `${nf} flou${nf > 1 ? "s" : ""}` : "", x.texte && !sel ? `« ${esc(x.texte)} »` : ""].filter(Boolean).join(", ");
+    const inf = [dn ? `plan ${dn}` : "", src, `${len(rItemDur(x))}${x.vit > 1 && !x.photo ? ` (x${x.vit})` : ""}`, x.suivi ? "suit un sujet" : (x.keys || []).length > 1 ? "cadre mobile" : (x.keys || []).length ? "cadré" : "", cz ? "zoom" : "", nf && !sn ? `${nf} flou${nf > 1 ? "s" : ""}` : "", x.texte && !sel ? `« ${esc(x.texte)} »` : ""].filter(Boolean).join(" · ");
     return `<li data-rid="${x.id}" class="${sel ? 'sel' : ''}"><span class="rgrip" data-rgrip="${x.id}" aria-hidden="true" title="Glisser pour changer l'ordre">${RICO.grip}</span><span class="rn${sn ? ' sens' : ''}">${i+1}</span><button type="button" class="rtx" data-rsel="${x.id}"${sel ? ' aria-current="true"' : ''}><b>${lb}</b><small>${inf}</small>${sn ? sensTag(`${sn}, ${nf} flou${nf > 1 ? 's' : ''}`) : ''}</button>`
       + (sel ? `<div class="rmore"><input class="field" data-rtxt="${x.id}" maxlength="90" autocomplete="off" placeholder="Texte affiché" aria-label="Texte de la séquence ${i + 1}" value="${esc(x.texte || "")}">${nIt > 1 ? `<button type="button" class="ib" data-rup="${x.id}" aria-label="Monter"${i ? '' : ' disabled'}>${ICON_UP}</button><button type="button" class="ib" data-rdown="${x.id}" aria-label="Descendre"${i < nIt - 1 ? '' : ' disabled'}>${ICON_DOWN}</button>` : ''}<button type="button" class="ib" data-rdup="${x.id}" aria-label="Dupliquer ce plan" title="Dupliquer : une copie juste après, avec sa plage, son cadrage, sa vitesse et son texte">${ICON_DUP}</button><button type="button" class="ib" data-rdel="${x.id}" aria-label="Retirer du réel" title="Retirer du réel">${ICON_X}</button></div>` : '') + '</li>';
   }).join("");
@@ -6650,7 +6672,7 @@ function renderReel(){
   const free = sorted().filter(m => !r.items.some(x => x.mk === m.id));
   $("rAdd").innerHTML = free.map(m => {
     const n = sorted().indexOf(m) + 1, a = m.at - S.base, z = (m.to != null ? m.to : m.at) - S.base;
-    return `<li><span class="rn${isSens(m) ? ' sens' : ''}">${n}</span><button type="button" class="rtx" data-radd="${m.id}"><b>${esc(label(m))}</b><small>${clockAbs(m.at)}${m.to != null ? `, ${len(z - a)}` : ', repère (6 s autour)'}</small>${sensTag(sensTxt(m))}</button></li>`;
+    return `<li><span class="rn${isSens(m) ? ' sens' : ''}">${n}</span><button type="button" class="rtx" data-radd="${m.id}"><b>${esc(label(m))}</b><small>${clockAbs(m.at)}${m.to != null ? ` · ${len(z - a)}` : ' · repère (6 s autour)'}</small>${sensTag(sensTxt(m))}</button></li>`;
   }).join("");
   $("rAddBox").hidden = !free.length;
   $("rAddSum").textContent = `Passages à ajouter (${free.length})`;
@@ -6742,12 +6764,12 @@ function rDurCtl(it){
 /* couleurs de la caméra de la séquence (mêmes réglages que dans les retouches, aperçu sur l'image du réel) */
 function rColCtl(m, tr){
   const c = fxColOf(m, tr.lens) || {}, on = fxColOn(c);
-  return `<div class="grp"><div class="chips"><button type="button" class="chip" data-rcolact="auto"${REEL.colBusy ? " disabled" : ""} title="Étire les niveaux mesurés sur cinq images du passage">${REEL.colBusy ? "Mesure en cours..." : "Automatique"}</button><button type="button" class="chip" data-rcolact="neige" title="Ombres relevées, blancs gardés, un peu plus chaud">Neige / contre-jour</button><button type="button" class="chip" data-rcolact="zero"${on ? "" : " disabled"}>Remettre à zéro</button></div></div><div class="rduo">${FX_COLUI.map(q => fxRangeCtl(`rCol_${q[0]}`, q[1].split(" ")[0], Math.round(+c[q[0]] || 0), "", -100, 100, 5).replace("<input", `<input data-rcolk="${q[0]}"`).replace(/(id="rCol_\w+V">)[^<]*/, (x, a) => a + fxColNum(c[q[0]]))).join("")}</div><div class="rbtns"><button type="button" class="btn small ghost" data-rcolact="tous">Appliquer à tous les passages</button></div><p class="hint">${esc(tr.name)} dans ce passage : vaut aussi pour la vidéo compilée et les extraits.</p>`;
+  return `<div class="grp"><div class="rbtns" style="margin-top:0"><button type="button" class="btn small ghost" data-rcolact="auto"${REEL.colBusy ? " disabled" : ""} title="Étire les niveaux mesurés sur cinq images du passage">${REEL.colBusy ? "Mesure en cours..." : "Automatique"}</button><button type="button" class="btn small ghost" data-rcolact="neige" title="Ombres relevées, blancs gardés, un peu plus chaud">Neige / contre-jour</button><button type="button" class="btn small ghost" data-rcolact="zero"${on ? "" : " disabled"}>Remettre à zéro</button></div></div><div class="rduo">${FX_COLUI.map(q => fxRangeCtl(`rCol_${q[0]}`, q[1].split(" ")[0], Math.round(+c[q[0]] || 0), "", -100, 100, 5).replace("<input", `<input data-rcolk="${q[0]}"`).replace(/(id="rCol_\w+V">)[^<]*/, (x, a) => a + fxColNum(c[q[0]]))).join("")}</div><div class="rbtns"><button type="button" class="btn small ghost" data-rcolact="tous">Appliquer à tous les passages</button></div><p class="hint">${esc(tr.name)} dans ce passage : vaut aussi pour la vidéo compilée et les extraits.</p>`;
 }
 /* séquence concernée, en tête des réglages : rang, nom, plage et rappel de sensibilité */
 function rWho(it){
   const i = reelData().items.indexOf(it), m = rMarker(it), sn = sensTxt(m), nf = rNbFlous(it);
-  return `<div class="rwho"><b>${i + 1}. ${esc(rLabel(it))}</b>${it.photo ? "" : `<span>${ms(it.a)} à ${ms(it.z)}</span>`}${sn ? sensTag(`${sn}, ${nf} flou${nf > 1 ? 's' : ''}`) : ''}</div>`;
+  return `<div class="rwho"><b>${i + 1}. ${esc(rLabel(it))}</b>${it.photo ? "" : `<span>${clockAbs(S.base + it.a)} à ${clockAbs(S.base + it.z)}</span>`}${sn ? sensTag(`${sn}, ${nf} flou${nf > 1 ? 's' : ''}`) : ''}</div>`;
 }
 /* libellé du canevas : ce que les flèches déplacent quand il a le focus */
 function rCvLabel(){
